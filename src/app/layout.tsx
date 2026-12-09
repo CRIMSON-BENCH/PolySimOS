@@ -8,6 +8,7 @@ import { AuthProvider } from "@/lib/auth";
 import { ClerkProvider } from "@clerk/nextjs";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { organizationLd, webApplicationLd } from "@crimson-bench/core/seo";
 
 const clerkConfigured = !!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
 
@@ -44,10 +45,26 @@ export const metadata: Metadata = {
   },
 };
 
+const SITE = "https://www.polysimos.com";
+const JSON_LD = [
+  organizationLd({ name: "PolySim OS", url: SITE, logo: `${SITE}/icon.png` }),
+  webApplicationLd({
+    name: "PolySim OS",
+    url: SITE,
+    description:
+      "The browser MATLAB — in-browser simulation and visual computing across 20+ domains. WebGPU-accelerated. Free local compute; token-metered AI and cloud compute.",
+    category: "DeveloperApplication",
+    offers: [{ price: "0" }, { price: "9" }, { price: "29" }, { price: "99" }, { price: "299" }],
+  }),
+];
+
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <body className="bg-white text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100">
+        {JSON_LD.map((ld, i) => (
+          <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld) }} />
+        ))}
         {/* iOS App detection: the Capacitor WebView appends "PolySimiOS" to its
             user-agent (see capacitor.config.ts). Setting data-app="ios" before
             paint lets globals.css hide all purchase/pricing UI, so the iOS build
