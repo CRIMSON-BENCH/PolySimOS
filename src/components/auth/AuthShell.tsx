@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { SignIn, SignUp } from "@clerk/nextjs";
 import { dark } from "@clerk/themes";
+import { LegalConsent } from "@crimson-bench/core/legal";
 
 const clerkConfigured = !!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
 
@@ -89,9 +90,15 @@ export function AuthShell({ mode }: { mode: "sign-in" | "sign-up" }) {
             <Link href="/studio" className="mt-5 inline-block rounded-lg bg-cyan-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-cyan-700">Explore the Studio →</Link>
           </div>
         )}
-        <p className="mt-8 max-w-sm text-center text-xs text-slate-500">
-          By continuing you agree to our <Link href="/terms" className="underline hover:text-slate-300">Terms</Link> and <Link href="/privacy" className="underline hover:text-slate-300">Privacy Policy</Link>.
-        </p>
+        <div className="mt-8 max-w-sm">
+          {isSignUp ? (
+            <LegalConsent appName="PolySim OS" />
+          ) : (
+            <p className="text-center text-xs text-slate-500">
+              By continuing you agree to our <Link href="/terms" className="underline hover:text-slate-300">Terms</Link> and <Link href="/privacy" className="underline hover:text-slate-300">Privacy Policy</Link>.
+            </p>
+          )}
+        </div>
       </div>
     </div>
   );

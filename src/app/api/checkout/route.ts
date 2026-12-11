@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getStripe, priceIdForSlug, siteBaseUrl } from "@/lib/stripe";
 import { resolveSku } from "@/lib/pricing";
+import { getAuthedUserId } from "@crimson-bench/core/auth";
 import type Stripe from "stripe";
 
 export const runtime = "nodejs";
@@ -52,7 +53,9 @@ export async function POST(req: Request) {
   const referer = req.headers.get("referer");
   const cancel = referer && referer.startsWith(base) ? referer : `${base}${nextPath}`;
 
-  const meta = { ...sku.metadata, grantKey: sku.grantKey, ...(email ? { email } : {}) };
+  // The Clerk user id keys `entitlements` (plan) / `purchases` (one-time) in the webhook.
+  const userId = await getAuthedUserId().catch(() => null);
+  const meta = { ...sku.metadata, grantKey: sku.grantKey, ...(email ? { email } : {}), ...(userId ? { user_id: userId } : {}) };
 
   try {
     const session = await stripe.checkout.sessions.create({
@@ -61,6 +64,7 @@ export async function POST(req: Request) {
       success_url: success,
       cancel_url: cancel,
       metadata: meta,
+      ...(userId ? { client_reference_id: userId } : {}),
       ...(email ? { customer_email: email } : {}),
       // Carry grantKey + email onto the subscription so renewal/cancel webhook
       // events can update the right person's entitlement.

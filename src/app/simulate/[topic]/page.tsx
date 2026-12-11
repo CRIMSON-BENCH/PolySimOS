@@ -8,6 +8,7 @@ import { ProductGrid } from "@/components/ProductCard";
 import { PremiumCTA } from "@/components/PremiumCTA";
 import { contextualProducts, premiumUpsell } from "@/lib/products";
 import { howToLd, faqLd } from "@/lib/seo";
+import { getSimContent, hasSimContent } from "@/lib/simContent";
 
 export function generateStaticParams() {
   return getAllSimTopicSlugs().map((topic) => ({ topic }));
@@ -21,6 +22,9 @@ export async function generateMetadata({ params }: { params: Promise<{ topic: st
     title: `How to Simulate ${t.name} in Your Browser`,
     description: `${t.summary} A step-by-step guide to simulating ${t.name.toLowerCase()} online, free, with PolySim OS.`,
     alternates: { canonical: `/simulate/${t.slug}` },
+    // §5 anti-thin gate: index only once the page carries generated, topic-specific
+    // substance. Until then it stays noindex (follow) so thin pages never dilute the domain.
+    robots: hasSimContent(t.slug) ? undefined : { index: false, follow: true },
   };
 }
 
@@ -28,6 +32,7 @@ export default async function SimulateTopicPage({ params }: { params: Promise<{ 
   const { topic } = await params;
   const t = getSimTopic(topic);
   if (!t) notFound();
+  const rich = getSimContent(t.slug);
 
   const steps = [
     { name: "Open the Studio", text: "Launch PolySim Studio in your browser — no install or signup needed to start." },
@@ -36,10 +41,12 @@ export default async function SimulateTopicPage({ params }: { params: Promise<{ 
     { name: "Run and explore", text: "Run locally with WebGPU and inspect the results interactively." },
     { name: "Share or scale", text: "Publish an interactive embed, or scale to the cloud for larger runs." },
   ];
-  const faqs = [
-    { q: `Can I simulate ${t.name.toLowerCase()} for free?`, a: `Yes — ${t.name.toLowerCase()} runs free in your browser with PolySim OS. Cloud-scale runs use metered Compute Tokens.` },
-    { q: `Do I need to code?`, a: `No. Build visually on the node graph, or use the AI Copilot to generate the model from plain English.` },
-  ];
+  const faqs = rich?.faq?.length
+    ? rich.faq
+    : [
+        { q: `Can I simulate ${t.name.toLowerCase()} for free?`, a: `Yes — ${t.name.toLowerCase()} runs free in your browser with PolySim OS. Cloud-scale runs use metered Compute Tokens.` },
+        { q: `Do I need to code?`, a: `No. Build visually on the node graph, or use the AI Copilot to generate the model from plain English.` },
+      ];
 
   return (
     <PageShell
@@ -53,6 +60,25 @@ export default async function SimulateTopicPage({ params }: { params: Promise<{ 
         <Link href={t.studio} className="mt-6 inline-flex items-center gap-2 rounded-lg bg-lime-500 px-5 py-2.5 font-semibold text-slate-950 transition hover:bg-lime-400">
           ▶ Launch the live {t.name} simulator
         </Link>
+      )}
+
+      {rich && (
+        <div className="mt-8">
+          <Prose>
+            <p className="text-lg font-medium text-slate-900 dark:text-slate-100">{rich.intro}</p>
+            {rich.governing && (
+              <p>
+                <span className="font-semibold">Governing relationship:</span> {rich.governing}
+              </p>
+            )}
+          </Prose>
+          {rich.sections.map((s) => (
+            <section key={s.heading} className="mt-6">
+              <H2>{s.heading}</H2>
+              <Prose><p>{s.body}</p></Prose>
+            </section>
+          ))}
+        </div>
       )}
 
       <H2>Step by step</H2>
@@ -78,6 +104,16 @@ export default async function SimulateTopicPage({ params }: { params: Promise<{ 
           </Link>
         ))}
       </div>
+
+      <H2>Frequently asked questions</H2>
+      <dl className="mt-4 space-y-4">
+        {faqs.map((f) => (
+          <div key={f.q}>
+            <dt className="font-semibold text-slate-900 dark:text-slate-100">{f.q}</dt>
+            <dd className="mt-1 text-slate-600 dark:text-slate-400">{f.a}</dd>
+          </div>
+        ))}
+      </dl>
 
       <PremiumCTA product={premiumUpsell(t.slug)} />
       <ProductGrid products={contextualProducts(`sim-${t.slug}`, 6)} title="Recommended products" />

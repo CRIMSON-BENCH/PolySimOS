@@ -1,15 +1,23 @@
 import Link from "next/link";
+import { PoweredByCrimsonBench } from "@crimson-bench/core/branding";
 import { DISCLAIMER_SHORT } from "@/lib/disclaimer";
 
 const COLUMNS: { title: string; links: { name: string; href: string }[] }[] = [
   {
     title: "Product",
     links: [
+      { name: "Inverse Design", href: "/design" },
+      { name: "Live Editor", href: "/notebook" },
+      { name: "Plotting Engine", href: "/plot" },
+      { name: "Block Builder", href: "/blocks" },
+      { name: "App Designer", href: "/app-designer" },
+      { name: "Toolboxes", href: "/toolboxes" },
       { name: "Node Graph", href: "/product/node-graph" },
       { name: "Live Render", href: "/product/live-render" },
       { name: "AI Copilot", href: "/product/ai-copilot" },
       { name: "Data Inspector", href: "/product/data-inspector" },
       { name: "Launch Studio", href: "/studio" },
+      { name: "Catalog", href: "/catalog" },
     ],
   },
   {
@@ -45,6 +53,7 @@ const COLUMNS: { title: string; links: { name: string; href: string }[] }[] = [
     title: "Developers",
     links: [
       { name: "API", href: "/developers" },
+      { name: "Simulation API", href: "/developers/api" },
       { name: "SDK", href: "/developers/sdk" },
       { name: "Webhooks", href: "/developers/webhooks" },
       { name: "Templates", href: "/templates" },
@@ -72,6 +81,7 @@ const COLUMNS: { title: string; links: { name: string; href: string }[] }[] = [
       { name: "DPA", href: "/dpa" },
       { name: "Refund Policy", href: "/refund" },
       { name: "Acceptable Use", href: "/acceptable-use" },
+      { name: "DMCA", href: "/dmca" },
     ],
   },
 ];
@@ -103,7 +113,10 @@ export function Footer() {
             <span className="text-slate-900 dark:text-slate-100">PolySim OS</span>
           </div>
           <p className="mt-3 max-w-3xl text-xs leading-relaxed text-slate-500">{DISCLAIMER_SHORT}</p>
-          <p className="mt-4 text-xs text-slate-400">© 2026 PolySim OS Labs. The Everything Engine for simulation.</p>
+          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <p className="text-xs text-slate-400">© 2026 PolySim OS Labs. The Everything Engine for simulation.</p>
+            <PoweredByCrimsonBench />
+          </div>
         </div>
       </div>
     </footer>

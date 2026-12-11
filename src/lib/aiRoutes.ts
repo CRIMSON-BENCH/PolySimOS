@@ -1,55 +1,80 @@
 import { NextResponse } from "next/server";
-import { runJson, runText, geminiConfigured } from "./gemini";
+import { meteredGenerate, AiNotConfiguredError, type ModelTier } from "@crimson-bench/core/ai";
+import { InsufficientTokensError, WalletNotConfiguredError } from "@crimson-bench/core/wallet";
+import { getAuthedUserId } from "@crimson-bench/core/auth";
+import { isBlockedBot } from "./botid";
 
-// --- Abuse / cost guards for the Gemini-backed endpoints -------------------
-// These protect your Gemini spend from runaway or malicious use. Tunable via
-// env: AI_RATE_PER_MIN (per-IP/minute), AI_DAILY_CAP (global/day),
-// AI_MAX_INPUT_CHARS (request size). Note: this is best-effort in-memory
-// limiting (per serverless instance). For hard guarantees also (1) set a
-// billing cap in Google AI Studio / Google Cloud, and (2) back rate limiting
-// with a shared store like Vercel KV / Upstash. See COST-AND-ABUSE.md.
-const RATE_PER_MIN = Number(process.env.AI_RATE_PER_MIN ?? 12);
-const DAILY_CAP = Number(process.env.AI_DAILY_CAP ?? 4000);
-const MAX_INPUT = Number(process.env.AI_MAX_INPUT_CHARS ?? 4000);
+// Product AI is Claude, tiered and METERED against the token wallet (BUILD-SPEC §1/§3.3).
+// House rule: there is NO free path to paid AI. Every call here requires a signed-in user
+// (paid AI is never anonymous) and spends tokens via @crimson-bench/core (debit → run →
+// settle). Free/deterministic features must not call this module at all.
+//
+// All 10 PolySim AI routes funnel through handleAi — metered Claude via @crimson-bench/core/ai.
 
+// Legacy model hints from the routes map onto Claude tiers (haiku/sonnet/opus).
+const TIER_FOR: Record<"flash" | "pro", ModelTier> = {
+  flash: "standard", // sonnet — the sensible default; paying user absorbs marginal cost
+  pro: "premium", // opus — heavy generation (copilot, reports)
+};
+
+const APP_ID = process.env.NEXT_PUBLIC_APP_ID || "poly";
+const MAX_INPUT = Number(process.env.AI_MAX_INPUT_CHARS ?? 8000);
+
+// Cheap pre-auth burst guard (per serverless instance) to blunt unauthenticated floods
+// before we even resolve the user. The hard spend control is the token wallet itself.
+const BURST_PER_MIN = Number(process.env.AI_BURST_PER_MIN ?? 30);
 const hits = new Map<string, number[]>();
-let day = "";
-let dayCount = 0;
-
-function clientIp(req: Request): string {
-  const xff = req.headers.get("x-forwarded-for");
-  return (xff ? xff.split(",")[0] : req.headers.get("x-real-ip")) || "unknown";
-}
-
-function rateLimited(req: Request): { blocked: boolean; reason?: string } {
-  // global daily cap (resets on UTC day change or cold start)
-  const today = new Date().toISOString().slice(0, 10);
-  if (today !== day) { day = today; dayCount = 0; }
-  if (dayCount >= DAILY_CAP) return { blocked: true, reason: "Daily AI limit reached. Please try again tomorrow." };
-
-  // per-IP sliding window (last 60s)
-  const ip = clientIp(req);
+function burstLimited(req: Request): boolean {
+  const ip = (req.headers.get("x-forwarded-for")?.split(",")[0] ?? req.headers.get("x-real-ip") ?? "unknown").trim();
   const now = Date.now();
   const arr = (hits.get(ip) ?? []).filter((t) => now - t < 60_000);
-  if (arr.length >= RATE_PER_MIN) return { blocked: true, reason: "You're sending requests too quickly. Please wait a moment." };
-  arr.push(now); hits.set(ip, arr);
-  dayCount++;
-  if (hits.size > 5000) hits.clear(); // avoid unbounded growth
-  return { blocked: false };
+  if (arr.length >= BURST_PER_MIN) return true;
+  arr.push(now);
+  hits.set(ip, arr);
+  if (hits.size > 5000) hits.clear();
+  return false;
 }
 
-export async function handleAi(
-  req: Request,
-  build: (input: Record<string, unknown>) => { prompt: string; model?: "flash" | "pro"; json?: boolean }
-) {
-  if (!geminiConfigured()) {
+function featureFromReq(req: Request): string {
+  try {
+    const seg = new URL(req.url).pathname.split("/").filter(Boolean);
+    return seg[seg.length - 1] || "ai";
+  } catch {
+    return "ai";
+  }
+}
+
+export interface AiBuild {
+  prompt: string;
+  model?: "flash" | "pro";
+  tier?: ModelTier;
+  json?: boolean;
+  system?: string;
+  feature?: string;
+  maxTokens?: number;
+}
+
+/**
+ * Shared handler for the metered Claude endpoints. Resolves the signed-in user, reserves
+ * tokens, runs Claude, and settles — or refuses (401 anon / 402 no tokens / 503 unconfigured)
+ * before any paid call. Response shape:
+ *   json  → { ok:true, data:<parsed object> }
+ *   text  → { ok:true, data:{ text } }
+ */
+export async function handleAi(req: Request, build: (input: Record<string, unknown>) => AiBuild) {
+  if (await isBlockedBot()) return NextResponse.json({ error: "Request blocked." }, { status: 403 });
+  if (burstLimited(req)) {
+    return NextResponse.json({ error: "You're sending requests too quickly. Please wait a moment." }, { status: 429 });
+  }
+
+  // Paid AI is NEVER anonymous.
+  const userId = await getAuthedUserId();
+  if (!userId) {
     return NextResponse.json(
-      { error: "AI features aren't configured yet. Add GEMINI_API_KEY to enable them." },
-      { status: 503 }
+      { error: "Sign in to use AI features.", code: "auth_required" },
+      { status: 401 },
     );
   }
-  const gate = rateLimited(req);
-  if (gate.blocked) return NextResponse.json({ error: gate.reason }, { status: 429 });
 
   let input: Record<string, unknown>;
   let rawLen = 0;
@@ -60,15 +85,55 @@ export async function handleAi(
   } catch {
     return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
   }
-  if (rawLen > MAX_INPUT) {
-    return NextResponse.json({ error: "Input too large." }, { status: 413 });
-  }
+  if (rawLen > MAX_INPUT) return NextResponse.json({ error: "Input too large." }, { status: 413 });
 
-  const { prompt, model = "flash", json = true } = build(input);
+  const spec = build(input);
+  const tier: ModelTier = spec.tier ?? TIER_FOR[spec.model ?? "flash"];
+  const json = spec.json ?? true;
+  const feature = spec.feature ?? featureFromReq(req);
+
   try {
-    const data = json ? await runJson(prompt, model) : { text: await runText(prompt, model) };
-    return NextResponse.json({ ok: true, data });
+    const result = await meteredGenerate({
+      userId,
+      appId: APP_ID,
+      feature,
+      tier,
+      prompt: spec.prompt,
+      system: spec.system,
+      json,
+      maxTokens: spec.maxTokens,
+    });
+
+    if (!json) return NextResponse.json({ ok: true, data: { text: result.text }, tokensCharged: result.tokensCharged });
+
+    let data = result.data as unknown;
+    if (data === undefined) {
+      try {
+        data = JSON.parse(result.text);
+      } catch {
+        return NextResponse.json({ error: "AI returned malformed output. Please try again." }, { status: 502 });
+      }
+    }
+    return NextResponse.json({ ok: true, data, tokensCharged: result.tokensCharged });
   } catch (e) {
-    return NextResponse.json({ error: (e as Error).message }, { status: 500 });
+    if (e instanceof InsufficientTokensError) {
+      return NextResponse.json(
+        {
+          error: "You don't have enough tokens for this. Top up to continue.",
+          code: "insufficient_tokens",
+          balance: e.balance,
+          needed: e.needed,
+          upsellUrl: e.upsellUrl ?? "/pricing",
+        },
+        { status: 402 },
+      );
+    }
+    if (e instanceof AiNotConfiguredError || e instanceof WalletNotConfiguredError) {
+      return NextResponse.json(
+        { error: "AI features aren't available right now.", code: "ai_unconfigured" },
+        { status: 503 },
+      );
+    }
+    return NextResponse.json({ error: (e as Error).message || "AI request failed." }, { status: 500 });
   }
 }

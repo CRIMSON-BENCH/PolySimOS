@@ -4,6 +4,25 @@
   --color-brand-cyan: #06b6d4;
   --color-brand-lime: #84cc16;
   --font-display: system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* @crimson-bench/core shared brand scale (BUILD-SPEC §3.1) so cb-core UI
+     components that use brand-* classes resolve in this Tailwind v4 app. */
+  --color-brand-50: #eff6ff;
+  --color-brand-100: #dbeafe;
+  --color-brand-200: #bfdbfe;
+  --color-brand-300: #93c5fd;
+  --color-brand-400: #60a5fa;
+  --color-brand-500: #3b82f6;
+  --color-brand-600: #2563eb;
+  --color-brand-700: #1d4ed8;
+  --color-brand-800: #1e40af;
+  --color-brand-900: #1e3a8a;
+  --color-brand-950: #172554;
+
+  /* PolySim accent (per-app palette): base #0B0A1A, gradient #7C4DFF → #22D3EE. */
+  --color-poly-base: #0b0a1a;
+  --color-poly-violet: #7c4dff;
+  --color-poly-cyan: #22d3ee;
 }
 
 html {

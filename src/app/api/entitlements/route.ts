@@ -1,24 +1,27 @@
 import { NextResponse } from "next/server";
+import { getAuthedUser, getUserGrants } from "@/lib/downloads";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic"; // per-user, never cache
 
-// Returns the signed-in user's account-level entitlement keys from the Supabase
-// `entitlements` table (written by the Stripe webhook). This is what makes Pro
-// follow a user across devices. Fully env-gated: if Supabase or Clerk aren't
-// configured, it returns an empty list and the app falls back to per-device unlocks.
+// Returns the signed-in user's account-level grant keys, derived from the SHARED operational
+// tables (schema v2, app_id-scoped): `purchases` (one-time; product_id IS the grant key) and
+// `entitlements` (plan state → `plan:{plan}`). This is what makes Pro / ownership follow a user
+// across devices. Fully env-gated: with Supabase or Clerk unconfigured it returns an empty list
+// and the app falls back to per-device unlocks. Keyed on the Clerk user id. See supabase/README.md.
 export async function GET(req: Request) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const configured = !!(url && key);
+  const appId = process.env.NEXT_PUBLIC_APP_ID || "poly";
 
-  // `?check=1` is a setup diagnostic: it reports whether the Supabase env vars are
-  // present and whether the `entitlements` table is reachable, so the wiring can be
-  // confirmed without making a purchase. It exposes no keys, no schema, and no rows.
+  // `?check=1` is a setup diagnostic: it reports whether the Supabase env vars are present and
+  // whether the shared `entitlements` table is reachable, so the wiring can be confirmed without
+  // making a purchase. It exposes no keys, no schema, and no rows.
   if (new URL(req.url).searchParams.get("check") === "1") {
     if (!configured) return NextResponse.json({ configured: false, table: "not-checked" });
-    // Hit PostgREST directly: the raw HTTP status is unambiguous where the client
-    // library can swallow the cause (401 = bad key, 404 = table missing, 200 = fine).
+    // Hit PostgREST directly: the raw HTTP status is unambiguous where the client library can
+    // swallow the cause (401 = bad key, 404 = table missing, 200 = fine).
     const raw = key!;
     const k = raw.trim().replace(/^["']|["']$/g, ""); // tolerate stray quotes/whitespace from copy-paste
     const shape = {
@@ -29,7 +32,7 @@ export async function GET(req: Request) {
       urlLooksRight: /^https:\/\/[a-z0-9]+\.supabase\.co\/?$/.test((url ?? "").trim()),
     };
     try {
-      const res = await fetch(`${(url ?? "").trim().replace(/\/$/, "")}/rest/v1/entitlements?select=grant_key&limit=1`, {
+      const res = await fetch(`${(url ?? "").trim().replace(/\/$/, "")}/rest/v1/entitlements?select=user_id&app_id=eq.${appId}&limit=1`, {
         headers: { apikey: k, Authorization: `Bearer ${k}` },
       });
       const body = (await res.text()).slice(0, 300);
@@ -47,30 +50,10 @@ export async function GET(req: Request) {
 
   if (!configured) return NextResponse.json({ keys: [], configured });
 
-  // Resolve the current user's email via Clerk (server-side).
-  let email: string | null = null;
-  try {
-    const { currentUser } = await import("@clerk/nextjs/server");
-    const u = await currentUser();
-    email = u?.primaryEmailAddress?.emailAddress ?? u?.emailAddresses?.[0]?.emailAddress ?? null;
-  } catch {
-    /* Clerk not configured / no request context */
-  }
-  if (!email) return NextResponse.json({ keys: [], configured });
-
-  try {
-    const { createClient } = await import("@supabase/supabase-js");
-    // Normalize: dashboard copy-paste can carry a trailing newline or wrapping quotes,
-    // which otherwise fails auth with an unhelpful empty error.
-    const db = createClient(url.trim().replace(/\/$/, ""), key.trim().replace(/^["']|["']$/g, ""));
-    const { data } = await db
-      .from("entitlements")
-      .select("grant_key,status")
-      .eq("email", email)
-      .in("status", ["active", "trialing"]);
-    const keys = (data ?? []).map((r) => (r as { grant_key: string }).grant_key).filter(Boolean);
-    return NextResponse.json({ keys, configured });
-  } catch {
-    return NextResponse.json({ keys: [], configured });
-  }
+  // Resolve the current Clerk user and read their grants from the shared tables (single source
+  // of truth: the same gate the signed-URL download endpoint uses).
+  const user = await getAuthedUser();
+  if (!user) return NextResponse.json({ keys: [], configured });
+  const keys = Array.from(await getUserGrants(user.userId));
+  return NextResponse.json({ keys, configured });
 }

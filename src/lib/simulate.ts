@@ -1,4 +1,4 @@
-import { DOMAINS, Topic } from "./domains";
+import { DOMAINS, type Topic } from "./domains";
 
 // Unique, deduplicated list of simulatable topics across all domains,
 // each tagged with its home domain. Powers /simulate/[topic].

@@ -23,6 +23,10 @@ export async function generateMetadata({ params }: { params: Promise<{ topic: st
     title: `Simulating ${t.name} for ${ind.name}`,
     description: `How ${ind.name.toLowerCase()} teams simulate ${t.name.toLowerCase()} in the browser with PolySim OS — free to start, AI-assisted.`,
     alternates: { canonical: `/simulate/${t.slug}/${ind.slug}` },
+    // §5 anti-thin gate: the sim-type×field cross-product is a later generation cluster.
+    // Keep it noindex (follow) until each page gets topic+field-specific generated substance,
+    // so the cross-product never floods the index with near-duplicate pages.
+    robots: { index: false, follow: true },
   };
 }
 

@@ -66,7 +66,7 @@ export function NodeEditor() {
           setAiMsg("Graph built from your description.");
         }
       } else {
-        // No Gemini key configured — use the reliable local builder.
+        // No AI key configured — use the reliable local builder.
         setGraph(buildGraphFromPrompt(prompt));
         setAiMsg("Graph built from your description. (Add an AI key to enable full AI generation.)");
       }
@@ -348,7 +348,7 @@ function decodeGraph(s: string): Graph | null {
   return null;
 }
 
-// --- local "AI" prompt → graph builder (works offline; Gemini adds explanations) ---
+// --- local "AI" prompt → graph builder (works offline; Claude adds explanations) ---
 function buildGraphFromPrompt(text: string): Graph {
   const t = text.toLowerCase();
   // try to extract an explicit expression

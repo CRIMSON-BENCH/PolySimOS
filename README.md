@@ -2,7 +2,7 @@
 
 **The Everything Engine for simulation.** Connect physics, biology, chemistry, and math in one AI-powered, browser-based workspace. WebGPU-accelerated. Local rendering free forever.
 
-This is the consolidated Next.js 15 application: the entire public site, SEO empire, five real simulation engines, 104 products, Stripe checkout, Gemini AI routes, and Supabase-ready auth — all in one deployable app. (Lovable has been retired.)
+This is the consolidated Next.js 15 application: the entire public site, SEO empire, the simulation + visual-computing engines (WebGPU plotting, Live-Editor notebook, block builder, inverse-design), Stripe checkout, metered Claude AI routes (`@crimson-bench/core/ai`), and Clerk auth — all in one deployable app on Vercel.
 
 ## Real simulation engines (`src/lib/engines/`)
 - **particles.ts** — N-body / rigid-body physics (symplectic Euler + impulse collisions)

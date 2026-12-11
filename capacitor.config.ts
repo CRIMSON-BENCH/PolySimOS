@@ -23,6 +23,13 @@ const config: CapacitorConfig = {
     // for App Store Guideline 3.1.1). See src/app/layout.tsx + globals.css.
     appendUserAgent: "PolySimiOS",
   },
+  android: {
+    backgroundColor: "#0B0A1A",
+    // Distinct from the iOS tag on purpose: the free-companion gating (App Store
+    // Guideline 3.1.1) keys off "PolySimiOS" only, so the Android app stays
+    // full-commerce. "PolySimAndroid" just lets the site detect the native app.
+    appendUserAgent: "PolySimAndroid",
+  },
 };
 
 export default config;
