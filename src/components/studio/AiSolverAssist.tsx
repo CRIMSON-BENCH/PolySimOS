@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { AiDisclaimer } from "@/components/AiDisclaimer";
 
-// Per-solver AI helper — asks the Gemini-backed /api/chatbot about THIS model.
+// Per-solver AI helper — metered Claude via /api/chatbot (@crimson-bench/core/ai), about THIS model.
 // The thing you can't do in a desktop tool: ask the page to explain itself.
 export function AiSolverAssist({ name, keyword }: { name: string; keyword: string }) {
   const [q, setQ] = useState("");
@@ -37,7 +38,12 @@ export function AiSolverAssist({ name, keyword }: { name: string; keyword: strin
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ask anything about this simulation…" className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100" />
         <button disabled={loading} className="rounded-lg bg-cyan-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-cyan-700 disabled:opacity-60">{loading ? "Thinking…" : "Ask"}</button>
       </form>
-      {a && <div className="mt-3 whitespace-pre-wrap rounded-lg border border-slate-200 bg-white/70 p-3 text-sm leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-300">{a}</div>}
+      {a && (
+        <div className="mt-3">
+          <div className="whitespace-pre-wrap rounded-lg border border-slate-200 bg-white/70 p-3 text-sm leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-300">{a}</div>
+          <AiDisclaimer className="mt-2" />
+        </div>
+      )}
     </section>
   );
 }

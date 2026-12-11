@@ -5,6 +5,7 @@ import { Plot } from "@/components/viz/Plot";
 import { PROBLEMS, problemById } from "@/lib/inverse/problems";
 import { runInverseDesign, type InverseRun } from "@/lib/inverse/agent";
 import { encodeShare, citation } from "@/lib/inverse/share";
+import { AiDisclaimer } from "@/components/AiDisclaimer";
 
 function fmt(n: number): string {
   if (!Number.isFinite(n)) return String(n);
@@ -132,7 +133,12 @@ export function DesignStudio({
               <span className="text-[11px] text-slate-500">converged in {run.iters} iterations</span>
             </div>
             <p className="text-sm leading-relaxed text-slate-300">{run.explanation}</p>
-            {aiText && <p className="mt-3 rounded-lg border border-[#7c4dff]/30 bg-[#7c4dff]/5 p-3 text-sm leading-relaxed text-slate-200">{aiText}</p>}
+            {aiText && (
+              <div className="mt-3">
+                <p className="rounded-lg border border-[#7c4dff]/30 bg-[#7c4dff]/5 p-3 text-sm leading-relaxed text-slate-200">{aiText}</p>
+                <AiDisclaimer className="mt-2" />
+              </div>
+            )}
           </div>
 
           <div className={`grid gap-5 ${compact ? "" : "lg:grid-cols-2"}`}>

@@ -1,10 +1,11 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { AiDisclaimer } from "@/components/AiDisclaimer";
 
 type Msg = { role: "user" | "bot"; text: string };
 
-// Floating help assistant powered by the Gemini /api/chatbot route.
+// Floating help assistant — metered Claude via the /api/chatbot route (@crimson-bench/core/ai).
 export function ChatWidget() {
   const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([{ role: "bot", text: "Hi! I'm the PolySim assistant. Ask me about simulation methods, the studios, or how to model something. (Results are for research and education — validate before relying on them.)" }]);
@@ -49,6 +50,9 @@ export function ChatWidget() {
               </div>
             ))}
             {busy && <div className="text-xs text-slate-400">thinking…</div>}
+          </div>
+          <div className="border-t border-slate-200 px-3 pt-2 dark:border-slate-800">
+            <AiDisclaimer />
           </div>
           <div className="flex gap-2 border-t border-slate-200 p-3 dark:border-slate-800">
             <input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} placeholder="Ask about a simulation…" className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100" />

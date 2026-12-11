@@ -9,7 +9,7 @@ import { isBlockedBot } from "./botid";
 // (paid AI is never anonymous) and spends tokens via @crimson-bench/core (debit → run →
 // settle). Free/deterministic features must not call this module at all.
 //
-// All 10 PolySim AI routes funnel through handleAi, so the Gemini→Claude swap lives here.
+// All 10 PolySim AI routes funnel through handleAi — metered Claude via @crimson-bench/core/ai.
 
 // Legacy model hints from the routes map onto Claude tiers (haiku/sonnet/opus).
 const TIER_FOR: Record<"flash" | "pro", ModelTier> = {
@@ -57,7 +57,7 @@ export interface AiBuild {
 /**
  * Shared handler for the metered Claude endpoints. Resolves the signed-in user, reserves
  * tokens, runs Claude, and settles — or refuses (401 anon / 402 no tokens / 503 unconfigured)
- * before any paid call. Response shape is unchanged from the Gemini version:
+ * before any paid call. Response shape:
  *   json  → { ok:true, data:<parsed object> }
  *   text  → { ok:true, data:{ text } }
  */
