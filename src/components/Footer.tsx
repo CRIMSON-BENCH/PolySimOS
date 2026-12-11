@@ -6,6 +6,7 @@ const COLUMNS: { title: string; links: { name: string; href: string }[] }[] = [
   {
     title: "Product",
     links: [
+      { name: "Inverse Design", href: "/design" },
       { name: "Live Editor", href: "/notebook" },
       { name: "Plotting Engine", href: "/plot" },
       { name: "Block Builder", href: "/blocks" },
