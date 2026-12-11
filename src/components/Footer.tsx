@@ -51,6 +51,7 @@ const COLUMNS: { title: string; links: { name: string; href: string }[] }[] = [
     title: "Developers",
     links: [
       { name: "API", href: "/developers" },
+      { name: "Simulation API", href: "/developers/api" },
       { name: "SDK", href: "/developers/sdk" },
       { name: "Webhooks", href: "/developers/webhooks" },
       { name: "Templates", href: "/templates" },
