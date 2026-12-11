@@ -9,6 +9,8 @@ const COLUMNS: { title: string; links: { name: string; href: string }[] }[] = [
       { name: "Live Editor", href: "/notebook" },
       { name: "Plotting Engine", href: "/plot" },
       { name: "Block Builder", href: "/blocks" },
+      { name: "App Designer", href: "/app-designer" },
+      { name: "Toolboxes", href: "/toolboxes" },
       { name: "Node Graph", href: "/product/node-graph" },
       { name: "Live Render", href: "/product/live-render" },
       { name: "AI Copilot", href: "/product/ai-copilot" },

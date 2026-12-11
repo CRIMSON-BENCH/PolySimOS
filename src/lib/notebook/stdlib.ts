@@ -1,6 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import * as LA from "@/lib/engines/linalg";
+import * as MC from "@/lib/engines/matcore";
 import * as CAS from "@/lib/engines/cas";
+import * as SIG from "@/lib/toolbox/signal";
+import * as CTL from "@/lib/toolbox/control";
+import * as STAT from "@/lib/toolbox/stats";
 import type { CellOutput } from "./types";
 
 // The notebook kernel's std-lib — a MATLAB-like surface over the existing CAS +
@@ -129,6 +133,34 @@ export function makeStdlib(emit: (o: CellOutput) => void): Record<string, any> {
     const pts = CAS.sampleExpr(expr, x, lo, hi, n);
     return { xs: pts.map((p) => p.x), ys: pts.map((p) => p.y) };
   };
+
+  // Matrix core (engines/matcore)
+  api.trace = MC.trace;
+  api.norm = MC.norm;
+  api.dot = MC.dot;
+  api.cross = MC.cross;
+  api.diag = MC.diag;
+  api.madd = MC.add;
+  api.msub = MC.sub;
+  api.mscale = MC.scale;
+  api.eig = MC.eigSym;
+
+  // Signal toolbox
+  api.fft = SIG.fft;
+  api.hann = SIG.hann;
+  api.hamming = SIG.hamming;
+  api.blackman = SIG.blackman;
+  api.conv = SIG.conv;
+
+  // Control toolbox
+  api.stepResponse = CTL.stepResponse;
+  api.bode = CTL.bode;
+  api.poles = CTL.poles;
+
+  // Stats toolbox
+  api.histogram = STAT.histogram;
+  api.linreg = STAT.linreg;
+  api.randn = STAT.randn;
 
   // Output
   api.print = (...args: unknown[]) => emit({ kind: "text", text: args.map(formatValue).join(" ") });
