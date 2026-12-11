@@ -17,6 +17,7 @@ const COLUMNS: { title: string; links: { name: string; href: string }[] }[] = [
       { name: "AI Copilot", href: "/product/ai-copilot" },
       { name: "Data Inspector", href: "/product/data-inspector" },
       { name: "Launch Studio", href: "/studio" },
+      { name: "Catalog", href: "/catalog" },
     ],
   },
   {
