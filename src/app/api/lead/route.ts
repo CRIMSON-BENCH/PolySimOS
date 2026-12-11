@@ -29,7 +29,8 @@ export async function POST(req: Request) {
     try {
       const { createClient } = await import("@supabase/supabase-js");
       const db = createClient(url.trim().replace(/\/$/, ""), key.trim().replace(/^["']|["']$/g, ""));
-      await db.from("leads").insert({ email, source });
+      // `leads` is a SHARED, app_id-scoped table (project cgdzcmehbqlngrqcorxg). See supabase/README.md.
+      await db.from("leads").insert({ app_id: process.env.NEXT_PUBLIC_APP_ID || "poly", email, source });
     } catch {
       /* table missing / transient — don't fail the user-facing capture */
     }

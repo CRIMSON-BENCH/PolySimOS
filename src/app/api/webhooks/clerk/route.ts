@@ -74,7 +74,9 @@ async function recordConsent(input: { userId: string; email: string | null; ip: 
     appId: process.env.NEXT_PUBLIC_APP_ID || "poly",
   });
   try {
-    await fetch(`${url}/rest/v1/legal_consent`, {
+    // Shared operational table in project cgdzcmehbqlngrqcorxg (public, app_id-scoped).
+    // Name is plural: `legal_consents` (schema v2). See supabase/README.md.
+    await fetch(`${url}/rest/v1/legal_consents`, {
       method: "POST",
       headers: {
         apikey: key,

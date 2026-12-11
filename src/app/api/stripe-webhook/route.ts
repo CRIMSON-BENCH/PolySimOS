@@ -68,9 +68,12 @@ async function recordEntitlement(row: { email: string | null; customer: string |
   try {
     const { createClient } = await import("@supabase/supabase-js");
     const db = createClient(url, key);
+    // `entitlements` is a SHARED, app_id-scoped table — stamp this app's id and scope the
+    // upsert conflict target to it (project cgdzcmehbqlngrqcorxg). See supabase/README.md.
+    const appId = process.env.NEXT_PUBLIC_APP_ID || "poly";
     await db.from("entitlements").upsert(
-      { email: row.email, stripe_customer: row.customer, grant_key: row.grantKey, status: row.status, updated_at: new Date().toISOString() },
-      { onConflict: "email,grant_key" }
+      { app_id: appId, email: row.email, stripe_customer: row.customer, grant_key: row.grantKey, status: row.status, updated_at: new Date().toISOString() },
+      { onConflict: "app_id,email,grant_key" }
     );
   } catch {
     /* logging/persistence unavailable — ignore (payment already succeeded) */

@@ -11,6 +11,9 @@ export async function GET(req: Request) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const configured = !!(url && key);
+  // `entitlements` is a SHARED, app_id-scoped table (project cgdzcmehbqlngrqcorxg); always
+  // scope reads/writes to this app so we never see another app's grants. See supabase/README.md.
+  const appId = process.env.NEXT_PUBLIC_APP_ID || "poly";
 
   // `?check=1` is a setup diagnostic: it reports whether the Supabase env vars are
   // present and whether the `entitlements` table is reachable, so the wiring can be
@@ -29,7 +32,7 @@ export async function GET(req: Request) {
       urlLooksRight: /^https:\/\/[a-z0-9]+\.supabase\.co\/?$/.test((url ?? "").trim()),
     };
     try {
-      const res = await fetch(`${(url ?? "").trim().replace(/\/$/, "")}/rest/v1/entitlements?select=grant_key&limit=1`, {
+      const res = await fetch(`${(url ?? "").trim().replace(/\/$/, "")}/rest/v1/entitlements?select=grant_key&app_id=eq.${appId}&limit=1`, {
         headers: { apikey: k, Authorization: `Bearer ${k}` },
       });
       const body = (await res.text()).slice(0, 300);
@@ -66,6 +69,7 @@ export async function GET(req: Request) {
     const { data } = await db
       .from("entitlements")
       .select("grant_key,status")
+      .eq("app_id", appId)
       .eq("email", email)
       .in("status", ["active", "trialing"]);
     const keys = (data ?? []).map((r) => (r as { grant_key: string }).grant_key).filter(Boolean);

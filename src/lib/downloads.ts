@@ -120,7 +120,7 @@ export async function getUserGrants(email: string | null): Promise<Set<string>> 
   if (!env || !email) return new Set();
   try {
     const res = await fetch(
-      `${env.url}/rest/v1/entitlements?select=grant_key,status&email=eq.${encodeURIComponent(email)}&status=in.(active,trialing)`,
+      `${env.url}/rest/v1/entitlements?select=grant_key,status&app_id=eq.${APP_ID}&email=eq.${encodeURIComponent(email)}&status=in.(active,trialing)`,
       { headers: { apikey: env.key, Authorization: `Bearer ${env.key}` }, cache: "no-store" },
     );
     if (!res.ok) return new Set();
@@ -253,6 +253,9 @@ export async function auditDownload(entry: {
         apikey: env.key,
         Authorization: `Bearer ${env.key}`,
         "content-type": "application/json",
+        // download_audit is a PolySim-specific operational table in the `poly` schema of
+        // the shared project; PostgREST routes the insert there via Content-Profile.
+        "Content-Profile": "poly",
         Prefer: "return=minimal",
       },
       body: JSON.stringify({
