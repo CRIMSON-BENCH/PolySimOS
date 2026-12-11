@@ -287,3 +287,58 @@ version**, and you reply in **Resolution Center**.
   You only resubmit the app itself for native changes (icon, capabilities, the IAP work, etc.).
 - **Before you submit:** decide on the free-companion gating (recommended) or Apple IAP. Ask me to wire it.
 ```
+
+---
+
+# PART C — Android (Google Play)
+
+Android ships from the same Capacitor project as iOS. The `/android` platform folder is generated
+and gitignored, so it's created locally with the CLI.
+
+### 1. Add the Android platform (one-time)
+
+```bash
+npm install
+npx cap add android
+npx cap sync android
+```
+
+`capacitor.config.ts` already carries the Android config: `appId` `com.polysimos.app`, a dark
+background (`#0B0A1A`), and a `PolySimAndroid` user-agent tag. That tag is deliberately **not**
+`PolySimiOS`, so the App Store 3.1.1 free-companion gating does not fire on Android — Google Play
+permits external purchase links, so the Android app stays full-commerce.
+
+### 2. Icons
+
+Launcher icons were generated into `android/app/src/main/res/mipmap-*` by `@tauri-apps/cli icon`
+(see `desktop/README.md`); re-run `npx cap sync android` after any icon change.
+
+### 3. Build
+
+```bash
+npx cap open android          # opens Android Studio
+# Build > Generate Signed Bundle / APK  →  Android App Bundle (.aab)
+```
+
+Upload the `.aab` to the Play Console. Like iOS, the app loads the live site, so most updates ship
+via the website with **no Play resubmission** — only native changes (icon, permissions) need a new
+bundle.
+
+### 4. Play Console listing
+
+Reuse the iOS copy (Description, Keywords, Support/Marketing URLs, privacy answers) from PART B.
+Data-safety form: same answers as the Apple "App Privacy" page (§10).
+
+---
+
+# PART D — Desktop (macOS / Windows / Linux)
+
+Desktop ships via **Tauri v2** from the `desktop/` folder — a native shell that loads the live site.
+Full build + signing + notarization steps are in **`desktop/README.md`**. Quick start:
+
+```bash
+cd desktop && ./build-dmg.sh      # macOS .dmg (set APPLE_* env vars for signed+notarized)
+```
+
+Windows (`.msi`/`.exe`) and Linux (`.AppImage`/`.deb`) build with `npm run build` on the target OS.
+Same bundle id (`com.polysimos.app`) and icons as mobile; deep-link scheme is `polysim://`.

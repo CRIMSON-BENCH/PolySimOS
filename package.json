@@ -6,10 +6,12 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "seo:sim": "node --experimental-strip-types --import ./scripts/register-ts.mjs scripts/generate-sim-content.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.18.0",
+    "@capacitor/android": "^8.5.0",
     "@capacitor/cli": "^8.5.0",
     "@capacitor/core": "^8.5.0",
     "@capacitor/ios": "^8.5.0",
