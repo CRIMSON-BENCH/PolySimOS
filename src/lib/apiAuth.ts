@@ -1,7 +1,10 @@
 // API-key auth for Simulation-as-an-API (BUILD-SPEC §3.9). Programmatic clients send an API
 // key (never a Clerk cookie); the key maps to a user so calls can be metered against the token
-// wallet. Keys are resolved from the Supabase `api_keys` table (service-role), with an env
-// fallback (SIM_API_KEYS="key:userId,...") for local dev. No key → no access (never anonymous).
+// wallet. Keys live in the SHARED `api_keys` table (schema v2, app_id-scoped): stored
+// SHA-256-hashed, looked up by key_hash (the PK). An env fallback (SIM_API_KEYS="key:userId,...")
+// covers local dev. No key → no access (never anonymous). See supabase/README.md.
+
+import { createHash } from "node:crypto";
 
 export interface ApiIdentity {
   userId: string;
@@ -30,13 +33,17 @@ export async function resolveApiKey(req: Request): Promise<ApiIdentity | null> {
   const svc = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim().replace(/^["']|["']$/g, "");
   if (url && svc) {
     try {
+      // Schema v2: keys are stored SHA-256-hashed. Hash the presented key and look it up by
+      // key_hash (the PK), scoped to this app. Plaintext keys are never stored or queried.
+      const appId = process.env.NEXT_PUBLIC_APP_ID || "poly";
+      const keyHash = createHash("sha256").update(key).digest("hex");
       const res = await fetch(
-        `${url}/rest/v1/api_keys?select=user_id,label,active&key=eq.${encodeURIComponent(key)}&active=eq.true&limit=1`,
+        `${url}/rest/v1/api_keys?select=user_id,name&key_hash=eq.${keyHash}&app_id=eq.${appId}&active=eq.true&limit=1`,
         { headers: { apikey: svc, Authorization: `Bearer ${svc}` }, cache: "no-store" },
       );
       if (res.ok) {
-        const rows = (await res.json()) as { user_id: string; label?: string }[];
-        if (rows[0]?.user_id) return { userId: rows[0].user_id, keyLabel: rows[0].label };
+        const rows = (await res.json()) as { user_id: string; name?: string }[];
+        if (rows[0]?.user_id) return { userId: rows[0].user_id, keyLabel: rows[0].name };
       }
     } catch {
       /* fall through */

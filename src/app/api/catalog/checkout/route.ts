@@ -2,13 +2,15 @@ import { NextResponse } from "next/server";
 import { getStripe, siteBaseUrl } from "@/lib/stripe";
 import { getCatalogItem, grantKeyFor } from "@/lib/catalog";
 import { isBlockedBot } from "@/lib/botid";
+import { getAuthedUserId } from "@crimson-bench/core/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 // Checkout for a catalog item (sim template / problem set / study pack). One-time payment; the
-// Stripe webhook records the entitlement under grantKey `product:{slug}`, which the signed-URL
-// download gate (/api/download) then honors (BUILD-SPEC §3.4 + §3.5).
+// Stripe webhook records a row in `purchases` keyed to the Clerk user id with product_id =
+// `product:{slug}`, which the signed-URL download gate (/api/download) then honors
+// (BUILD-SPEC §3.4 + §3.5). The buyer's Clerk id is carried via client_reference_id + metadata.
 export async function POST(req: Request) {
   if (await isBlockedBot()) return NextResponse.json({ error: "Request blocked." }, { status: 403 });
 
@@ -31,9 +33,12 @@ export async function POST(req: Request) {
 
   const base = siteBaseUrl();
   const grantKey = grantKeyFor(item.slug);
+  // The buyer's Clerk id keys the `purchases` row; the download gate reads by this id.
+  const userId = await getAuthedUserId().catch(() => null);
   try {
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
+      ...(userId ? { client_reference_id: userId } : {}),
       line_items: [
         {
           quantity: 1,
@@ -46,7 +51,7 @@ export async function POST(req: Request) {
       ],
       success_url: `${base}/unlocked?k=${encodeURIComponent(grantKey)}&next=${encodeURIComponent(`/catalog/${item.slug}`)}`,
       cancel_url: `${base}/catalog/${item.slug}`,
-      metadata: { grantKey, app_id: "poly", family: item.family, catalog: "sim", seo_slug: item.slug, ...(email ? { email } : {}) },
+      metadata: { grantKey, app_id: "poly", family: item.family, catalog: "sim", seo_slug: item.slug, ...(email ? { email } : {}), ...(userId ? { user_id: userId } : {}) },
       ...(email ? { customer_email: email } : {}),
       allow_promotion_codes: true,
     });

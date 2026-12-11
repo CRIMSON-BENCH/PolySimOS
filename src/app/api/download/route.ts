@@ -51,8 +51,8 @@ export async function POST(req: Request) {
   const gate = downloadRateLimited(user.userId);
   if (gate.blocked) return NextResponse.json({ error: gate.reason, code: "rate_limited" }, { status: 429 });
 
-  // 3) Server-side entitlement (Supabase, keyed to the user's email).
-  const grants = await getUserGrants(user.email);
+  // 3) Server-side entitlement (shared Supabase, keyed to the Clerk user id).
+  const grants = await getUserGrants(user.userId);
   const decision = entitlementFor(productId, grants, { signedIn: true }); // "full" | "preview" | "none"
   const variant = decision === "full" ? "full" : "preview";
 

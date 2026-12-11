@@ -83,9 +83,10 @@ export function verifyDownloadToken(token: string): SignedTokenClaims | null {
 }
 
 // ---------------------------------------------------------------------------
-// Entitlements — read the Supabase `entitlements` table (written by the Stripe
-// webhook), scoped server-side to the signed-in Clerk user's email. Never trust
-// client/localStorage state for a paid download.
+// Entitlements — read the SHARED Supabase tables (schema v2, app_id-scoped),
+// keyed to the signed-in Clerk user id. One-time ownership lives in `purchases`
+// (product_id IS the grant key); subscription/plan state lives in `entitlements`
+// PK(user_id, app_id). Never trust client/localStorage state for a paid download.
 // ---------------------------------------------------------------------------
 
 function supabaseEnv(): { url: string; key: string } | null {
@@ -114,21 +115,43 @@ export async function getAuthedUser(): Promise<AuthedUser | null> {
   return { userId, email };
 }
 
-/** Active entitlement grant keys for an email (active/trialing). Empty if unconfigured. */
-export async function getUserGrants(email: string | null): Promise<Set<string>> {
+/**
+ * Active grant keys for a signed-in Clerk user (shared schema v2):
+ *  - one-time purchases → `purchases.product_id` (already a grant key: product:/solver:/multi:)
+ *  - an active plan      → `plan:{plan}` derived from the `entitlements` row (pro + not expired)
+ * Both tables are app_id-scoped in the shared project. Empty if unconfigured/anonymous.
+ */
+export async function getUserGrants(userId: string | null): Promise<Set<string>> {
   const env = supabaseEnv();
-  if (!env || !email) return new Set();
+  const grants = new Set<string>();
+  if (!env || !userId) return grants;
+  const headers = { apikey: env.key, Authorization: `Bearer ${env.key}` };
+  const uid = encodeURIComponent(userId);
   try {
-    const res = await fetch(
-      `${env.url}/rest/v1/entitlements?select=grant_key,status&app_id=eq.${APP_ID}&email=eq.${encodeURIComponent(email)}&status=in.(active,trialing)`,
-      { headers: { apikey: env.key, Authorization: `Bearer ${env.key}` }, cache: "no-store" },
+    // Owned one-time products (purchases.product_id is the grant key).
+    const pres = await fetch(
+      `${env.url}/rest/v1/purchases?select=product_id&app_id=eq.${APP_ID}&user_id=eq.${uid}`,
+      { headers, cache: "no-store" },
     );
-    if (!res.ok) return new Set();
-    const rows = (await res.json()) as { grant_key: string }[];
-    return new Set(rows.map((r) => r.grant_key).filter(Boolean));
+    if (pres.ok) {
+      for (const r of (await pres.json()) as { product_id: string }[]) {
+        if (r.product_id) grants.add(r.product_id);
+      }
+    }
+    // Active subscription plan (entitlements is PK(user_id, app_id) in schema v2).
+    const eres = await fetch(
+      `${env.url}/rest/v1/entitlements?select=pro,plan,current_period_end&app_id=eq.${APP_ID}&user_id=eq.${uid}&limit=1`,
+      { headers, cache: "no-store" },
+    );
+    if (eres.ok) {
+      const row = ((await eres.json()) as { pro?: boolean; plan?: string | null; current_period_end?: string | null }[])[0];
+      const notExpired = !row?.current_period_end || new Date(row.current_period_end).getTime() > Date.now();
+      if (row?.pro && notExpired) grants.add(`plan:${row.plan ?? "pro"}`);
+    }
   } catch {
-    return new Set();
+    /* best-effort — use whatever we gathered */
   }
+  return grants;
 }
 
 /** True if the user has an active paid plan (Student/Pro/Team/Lab/Enterprise). */

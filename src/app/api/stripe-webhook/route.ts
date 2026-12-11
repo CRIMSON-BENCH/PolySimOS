@@ -3,10 +3,16 @@ import { getStripe } from "@/lib/stripe";
 
 export const runtime = "nodejs";
 
+const APP_ID = process.env.NEXT_PUBLIC_APP_ID || "poly";
+
 // Stripe webhook handler. Configure the endpoint URL in your Stripe dashboard
 // to https://<your-domain>/api/stripe-webhook and set STRIPE_WEBHOOK_SECRET.
-// Handles: checkout.session.completed, customer.subscription.created/updated/deleted,
-// invoice.payment_failed.
+//
+// Persistence uses the SHARED operational project (schema v2, app_id-scoped):
+//   • one-time purchases  → `purchases`     PK(user_id, product_id), stripe_session_id unique
+//   • subscription/plan   → `entitlements`  PK(user_id, app_id): pro/plan/current_period_end/cancel
+// Everything is keyed to the Clerk user id (carried from checkout via client_reference_id /
+// metadata.user_id). See supabase/README.md.
 export async function POST(req: Request) {
   const stripe = getStripe();
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -27,25 +33,43 @@ export async function POST(req: Request) {
 
   switch (event.type) {
     case "checkout.session.completed": {
-      const s = event.data.object as { customer_details?: { email?: string | null }; customer?: string | null; metadata?: Record<string, string> | null };
-      const email = s.metadata?.email ?? s.customer_details?.email ?? null;
-      const grantKey = s.metadata?.grantKey ?? null;
-      if (grantKey) await recordEntitlement({ email, customer: s.customer ?? null, grantKey, status: "active" });
+      const s = event.data.object as {
+        id: string;
+        mode?: string | null;
+        client_reference_id?: string | null;
+        metadata?: Record<string, string> | null;
+      };
+      // One-time purchases only. Subscription state is handled by the subscription.* events,
+      // which carry status, current_period_end and cancel_at_period_end.
+      if ((s.mode ?? "payment") === "payment") {
+        const userId = s.client_reference_id ?? s.metadata?.user_id ?? null;
+        const productId = s.metadata?.grantKey ?? null; // product:/solver:/multi:
+        if (userId && productId) await recordPurchase({ userId, productId, sessionId: s.id });
+      }
       break;
     }
     case "customer.subscription.created":
-    case "customer.subscription.updated": {
-      const sub = event.data.object as { customer?: string | null; metadata?: Record<string, string> | null; status?: string };
-      const grantKey = sub.metadata?.grantKey ?? null;
-      const email = sub.metadata?.email ?? null;
-      if (grantKey) await recordEntitlement({ email, customer: sub.customer ?? null, grantKey, status: sub.status ?? "active" });
-      break;
-    }
+    case "customer.subscription.updated":
     case "customer.subscription.deleted": {
-      const sub = event.data.object as { customer?: string | null; metadata?: Record<string, string> | null };
-      const grantKey = sub.metadata?.grantKey ?? null;
-      const email = sub.metadata?.email ?? null;
-      if (grantKey) await recordEntitlement({ email, customer: sub.customer ?? null, grantKey, status: "canceled" });
+      const sub = event.data.object as {
+        status?: string;
+        current_period_end?: number | null;
+        cancel_at_period_end?: boolean | null;
+        metadata?: Record<string, string> | null;
+      };
+      const userId = sub.metadata?.user_id ?? null;
+      if (!userId) break;
+      const deleted = event.type === "customer.subscription.deleted";
+      const active = !deleted && (sub.status === "active" || sub.status === "trialing");
+      const grantKey = sub.metadata?.grantKey ?? null; // plan:{slug}
+      const plan = grantKey?.startsWith("plan:") ? grantKey.slice("plan:".length) : (sub.metadata?.slug ?? null);
+      await recordEntitlement({
+        userId,
+        pro: active,
+        plan: active ? plan : null,
+        periodEnd: sub.current_period_end ?? null,
+        cancelAtPeriodEnd: !!sub.cancel_at_period_end || deleted,
+      });
       break;
     }
     case "invoice.payment_failed":
@@ -58,24 +82,54 @@ export async function POST(req: Request) {
   return NextResponse.json({ received: true });
 }
 
-// Best-effort persistence to Supabase `entitlements` table. No-ops safely until
-// SUPABASE_SERVICE_ROLE_KEY (and NEXT_PUBLIC_SUPABASE_URL) are configured — the
-// client-side entitlement store keeps unlocks working per-device in the meantime.
-async function recordEntitlement(row: { email: string | null; customer: string | null; grantKey: string; status: string }) {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) return;
+// --- shared-table writers (schema v2, app_id-scoped; project cgdzcmehbqlngrqcorxg). ---
+// Best-effort: the payment already succeeded, so these never throw. Only columns confirmed in
+// schema v2 are sent, so an unknown-column write can't 400 the whole row.
+
+function supa(): { url: string; key: string } | null {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/$/, "");
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim().replace(/^["']|["']$/g, "");
+  return url && key ? { url, key } : null;
+}
+
+async function postRow(table: string, row: Record<string, unknown>) {
+  const env = supa();
+  if (!env) return;
   try {
-    const { createClient } = await import("@supabase/supabase-js");
-    const db = createClient(url, key);
-    // `entitlements` is a SHARED, app_id-scoped table — stamp this app's id and scope the
-    // upsert conflict target to it (project cgdzcmehbqlngrqcorxg). See supabase/README.md.
-    const appId = process.env.NEXT_PUBLIC_APP_ID || "poly";
-    await db.from("entitlements").upsert(
-      { app_id: appId, email: row.email, stripe_customer: row.customer, grant_key: row.grantKey, status: row.status, updated_at: new Date().toISOString() },
-      { onConflict: "app_id,email,grant_key" }
-    );
+    await fetch(`${env.url}/rest/v1/${table}`, {
+      method: "POST",
+      headers: {
+        apikey: env.key,
+        Authorization: `Bearer ${env.key}`,
+        "content-type": "application/json",
+        // Upsert on the table's primary key.
+        Prefer: "resolution=merge-duplicates,return=minimal",
+      },
+      body: JSON.stringify(row),
+    });
   } catch {
-    /* logging/persistence unavailable — ignore (payment already succeeded) */
+    /* best-effort — payment already succeeded */
   }
+}
+
+/** One-time product ownership → `purchases` PK(user_id, product_id). product_id is the grant key. */
+function recordPurchase(p: { userId: string; productId: string; sessionId: string }) {
+  return postRow("purchases", {
+    app_id: APP_ID,
+    user_id: p.userId,
+    product_id: p.productId,
+    stripe_session_id: p.sessionId,
+  });
+}
+
+/** Subscription/plan state → `entitlements` PK(user_id, app_id). */
+function recordEntitlement(e: { userId: string; pro: boolean; plan: string | null; periodEnd: number | null; cancelAtPeriodEnd: boolean }) {
+  return postRow("entitlements", {
+    app_id: APP_ID,
+    user_id: e.userId,
+    pro: e.pro,
+    plan: e.plan,
+    current_period_end: e.periodEnd ? new Date(e.periodEnd * 1000).toISOString() : null,
+    cancel_at_period_end: e.cancelAtPeriodEnd,
+  });
 }

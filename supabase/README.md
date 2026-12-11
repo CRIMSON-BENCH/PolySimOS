@@ -5,23 +5,25 @@ PolySim uses **two** Supabase projects. Do not confuse them.
 ## 1. Shared operational project — ref `cgdzcmehbqlngrqcorxg`
 
 Portfolio-wide operational store. The 6 operational tables **already exist** in the `public`
-schema, app_id-scoped, schema v2 (hashed api_keys). **Do not create them** — read/write them with
-`app_id = 'poly'` via the **service-role** key:
+schema, **schema v2**, app_id-scoped. **Do not create them** — read/write them with `app_id = 'poly'`
+via the **service-role** key. Authoritative v2 shapes (the columns PolySim code relies on):
 
-| table | PolySim code that uses it |
-|---|---|
-| `legal_consents` | `src/app/api/webhooks/clerk/route.ts` (consent on user.created) |
-| `entitlements` | `src/app/api/stripe-webhook/route.ts` (write), `src/lib/downloads.ts` + `src/app/api/entitlements/route.ts` (read) |
-| `api_keys` | `src/lib/apiAuth.ts` (Simulation-API key auth) |
-| `leads` | `src/app/api/lead/route.ts` |
-| `purchases` | Stripe checkout/webhook (one-time catalog buys) |
-| `app_flags` | feature flags (as needed) |
+| table | key | key columns (v2) | PolySim code |
+|---|---|---|---|
+| `entitlements` | PK(`user_id`, `app_id`) | `pro` bool, `plan` text, `current_period_end` timestamptz, `cancel_at_period_end` bool | write: `stripe-webhook` (subscription.* events); read: `downloads.ts` `getUserGrants`, `entitlements` route. **No `email`/`grant_key` column.** |
+| `purchases` | PK(`user_id`, `product_id`), `stripe_session_id` unique | one-time ownership; `product_id` = the grant key (`product:`/`solver:`/`multi:`) | write: `stripe-webhook` (checkout.session.completed, mode=payment); read: `getUserGrants` |
+| `api_keys` | PK `key_hash` | `key_prefix`, `name`, `user_id`, `app_id`, `active`, `last_used_at`, `created_at`. **SHA-256-hashed; no plaintext, no `id`/`revoked`.** | `src/lib/apiAuth.ts` (hashes the presented key, looks up by `key_hash`) |
+| `legal_consents` | — | consent rows (plural name) | `webhooks/clerk` |
+| `leads` | — | `app_id`, `email`, `source` | `lead` route |
+| `app_flags` | — | feature flags | as needed |
+
+`user_id` is the **Clerk user id** (text). Checkouts carry it via Stripe `client_reference_id`
++ `metadata.user_id` (and `subscription_data.metadata.user_id` for plans) so the webhook can key
+rows to the buyer. All PolySim code stamps/filters `app_id = 'poly'`, so PolySim never reads or
+writes another app's rows.
 
 Env (set in Vercel): `NEXT_PUBLIC_SUPABASE_URL` → the shared project's URL,
 `SUPABASE_SERVICE_ROLE_KEY` → its service-role key, `NEXT_PUBLIC_APP_ID=poly`.
-
-All PolySim code now stamps/filters `app_id = 'poly'` on these tables, so PolySim never reads or
-writes another app's rows.
 
 ### PolySim-specific operational tables → `poly` schema (same shared project)
 
@@ -41,15 +43,10 @@ PolySim's **sim/catalog/domain** data stays in its own project — do not move i
   `download_audit.sql`; column names overridable via `PRODUCT_FILES_TABLE` /
   `PRODUCT_FILES_KEY_COLUMN`).
 
-## Outstanding — confirm against the live shared schema v2
+## Deploy-time / pending
 
-These need the exact schema v2 definitions / infra toggles before production use:
-
-1. **`api_keys` are hashed.** `src/lib/apiAuth.ts` currently looks keys up by **plaintext**
-   (`?key=eq.<key>`). Against schema v2 it must hash the presented key and query the hash column
-   (e.g. `key_hash=eq.<sha256hex>`). Confirm the column name + hash algorithm, then update apiAuth.
-   The env fallback (`SIM_API_KEYS`) keeps local/dev working meanwhile.
-2. **Expose `poly`** to PostgREST (above) before `download_audit` writes land.
-3. **Entitlements conflict target.** The Stripe webhook upserts on `(app_id, email, grant_key)`.
-   Confirm the shared unique constraint matches (vs. a `user_id`-keyed one); adjust `onConflict` if
-   the live constraint differs.
+- **Expose `poly`** to PostgREST (above) and run `download_audit.sql` when PolySim deploys — the
+  shared-infra owner runs the migration + exposes the schema at that point. `download_audit` writes
+  are best-effort, so they simply no-op until then.
+- Everything else (entitlements keyed on `(user_id, app_id)`, `purchases` for one-time ownership,
+  api_keys SHA-256 `key_hash` lookup) is implemented in code against schema v2.
