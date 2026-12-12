@@ -11,6 +11,7 @@ import { COMPARISONS } from "@/lib/comparisons";
 import { MIGRATION_SLUGS } from "@/lib/migrations";
 import { INSTITUTIONS, institutionDepartmentPairs, countrySlugs } from "@/lib/institutions";
 import { SIM_TOPICS } from "@/lib/simulate";
+import { hasSimContent } from "@/lib/simContent";
 import { ARTICLES } from "@/lib/blog";
 import { LISTINGS } from "@/lib/marketplace";
 import { COURSES } from "@/lib/courses";
@@ -106,8 +107,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...COMPARISONS.map((c) => u(`/alternatives/${c.slug}`, 0.6)),
     ...AUDIENCES.flatMap((a) => SIM_TOPICS.map((t) => u(`/guides/${a.slug}/${t.slug}`, 0.4))),
     ...allPairs().map((p) => u(`/convert/${p.category}/${p.pair}`, 0.4)),
-    ...SIM_TOPICS.map((t) => u(`/simulate/${t.slug}`, 0.6)),
-    ...SIM_TOPICS.flatMap((t) => INDUSTRIES.slice(0, 12).map((ind) => u(`/simulate/${t.slug}/${ind.slug}`, 0.5))),
+    // Only list simulate topics that carry generated §5 content (mirror the page's
+    // noindex gate); drop simulate/[topic]/[industry] entirely — those stay noindexed.
+    ...SIM_TOPICS.filter((t) => hasSimContent(t.slug)).map((t) => u(`/simulate/${t.slug}`, 0.6)),
     ...ARTICLES.map((a) => u(`/blog/${a.slug}`, 0.6)),
     ...LISTINGS.map((l) => u(`/marketplace/${l.slug}`, 0.5)),
     ...MULTIS.map((m) => u(`/multi/${m.s}`, 0.7)),

@@ -18,6 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ category:
     title: `Convert ${p.from.name} to ${p.to.name} (${p.from.symbol} → ${p.to.symbol})`,
     description: `Convert ${p.from.name} to ${p.to.name} instantly. 1 ${p.from.symbol} = ${convert(1, p.from, p.to)} ${p.to.symbol}. Free ${c.name.toLowerCase()} converter.`,
     alternates: { canonical: `/convert/${c.slug}/${pair}` },
+    robots: { index: false, follow: true },
   };
 }
 

@@ -20,6 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ domain: s
     title: `How to Simulate ${found.topic.name} — ${found.domain.name}`,
     description: `${found.topic.summary} Learn how to model ${found.topic.name.toLowerCase()} in your browser with PolySim OS.`,
     alternates: { canonical: `/domains/${domain}/${topic}` },
+    robots: { index: false, follow: true },
   };
 }
 
