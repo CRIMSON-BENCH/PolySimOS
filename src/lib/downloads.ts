@@ -17,6 +17,7 @@
 
 import crypto from "node:crypto";
 import { getAuthedUserId, getCurrentUser } from "@crimson-bench/core/auth";
+import { catalogSupabaseEnv } from "./catalogEnv";
 
 // Re-exported so API routes resolve the signed-in user id through this lib.
 export { getAuthedUserId };
@@ -208,9 +209,9 @@ function pickBlobRef(row: Record<string, unknown>): BlobRef {
   };
 }
 
-/** Resolve a product id/slug to its Blob reference via Supabase `product_files`. */
+/** Resolve a product id/slug to its Blob reference via the catalog project's `product_files`. */
 export async function resolveBlobRef(productId: string): Promise<BlobRef | null> {
-  const env = supabaseEnv();
+  const env = catalogSupabaseEnv(); // dedicated catalog project (CATALOG_*), shared fallback
   if (!env) return null;
   try {
     const res = await fetch(

@@ -8,6 +8,7 @@ import {
   clientIp,
 } from "@/lib/downloads";
 import { watermarkHeaders, fallbackTextPreview } from "@/lib/watermark";
+import { catalogBlobToken } from "@/lib/catalogEnv";
 import { isBlockedBot } from "@/lib/botid";
 
 export const runtime = "nodejs";
@@ -85,7 +86,7 @@ export async function GET(req: Request) {
 
 // Resolve a fetchable source URL for the blob, reading private blobs server-side only.
 async function resolveSourceUrl(ref: { url?: string; pathname?: string }): Promise<string | null> {
-  const blobToken = process.env.BLOB_READ_WRITE_TOKEN;
+  const blobToken = catalogBlobToken(); // catalog Blob store token (CATALOG_*), shared fallback
   const target = ref.url ?? ref.pathname;
   if (!target) return null;
   try {

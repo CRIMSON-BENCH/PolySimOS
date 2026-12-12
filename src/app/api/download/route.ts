@@ -10,6 +10,7 @@ import {
   clientIp,
   SIGNED_URL_TTL_SECONDS,
 } from "@/lib/downloads";
+import { isCatalogConfigured } from "@/lib/catalogEnv";
 import { isBlockedBot } from "@/lib/botid";
 
 export const runtime = "nodejs";
@@ -56,9 +57,9 @@ export async function POST(req: Request) {
   const decision = entitlementFor(productId, grants, { signedIn: true }); // "full" | "preview" | "none"
   const variant = decision === "full" ? "full" : "preview";
 
-  // 4) Confirm the catalog has this asset (when Supabase is configured).
+  // 4) Confirm the catalog has this asset (when the catalog project is configured).
   const ref = await resolveBlobRef(productId);
-  if (ref === null && process.env.NEXT_PUBLIC_SUPABASE_URL) {
+  if (ref === null && isCatalogConfigured()) {
     return NextResponse.json({ error: "Asset not found.", code: "not_found" }, { status: 404 });
   }
 

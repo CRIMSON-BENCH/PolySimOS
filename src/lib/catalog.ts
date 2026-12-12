@@ -4,6 +4,8 @@
 // inside, outcomes, FAQ) deterministically from the item's REAL metadata (family, domain, title)
 // — unique per item, so each page clears the SEO anti-thin gate (SEO-CONTENT-PLAYBOOK §5).
 
+import { catalogSupabaseEnv } from "./catalogEnv";
+
 export type CatalogFamily = "tmpl" | "crse" | "swep";
 
 export interface CatalogItem {
@@ -106,11 +108,12 @@ export function catalogSeedItems(): CatalogItem[] {
 export async function getCatalogItem(slug: string): Promise<CatalogItem | null> {
   if (SEED_MAP.has(slug)) return SEED_MAP.get(slug)!;
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/$/, "");
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim().replace(/^["']|["']$/g, "");
+  // product_files lives in the dedicated catalog project (CATALOG_*), not the shared ops project.
+  const env = catalogSupabaseEnv();
+  if (!env) return null;
+  const { url, key } = env;
   const table = process.env.PRODUCT_FILES_TABLE || "product_files";
   const col = process.env.PRODUCT_FILES_KEY_COLUMN || "slug";
-  if (!url || !key) return null;
   try {
     const res = await fetch(`${url}/rest/v1/${encodeURIComponent(table)}?select=*&${encodeURIComponent(col)}=eq.${encodeURIComponent(slug)}&limit=1`, {
       headers: { apikey: key, Authorization: `Bearer ${key}` },
