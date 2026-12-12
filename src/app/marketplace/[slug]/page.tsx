@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageShell, H2 } from "@/components/PageShell";
-import { getListing, getAllListingSlugs, LISTINGS } from "@/lib/marketplace";
+import { getListing, getAllListingSlugs, LISTINGS, MARKETPLACE_LICENSE } from "@/lib/marketplace";
 import { BuyButton } from "@/components/BuyButton";
 import { productLd } from "@/lib/seo";
 
@@ -36,9 +36,19 @@ export default async function ListingPage({ params }: { params: Promise<{ slug: 
         {l.studio && <Link href={l.studio} className="rounded-lg bg-lime-500 px-5 py-2.5 font-semibold text-slate-950 hover:bg-lime-400">▶ Open &amp; fork</Link>}
         {l.price > 0 ? <div className="w-56"><BuyButton slug="community-model-marketplace" label="Buy" price={`$${l.price}`} /></div> : <Link href="/signup" className="rounded-lg border border-slate-300 px-5 py-2.5 font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">Save to library</Link>}
       </div>
+      <p className="mt-3 max-w-2xl text-xs text-slate-500 dark:text-slate-400">
+        {l.price === 0 ? "Free to fork — " : ""}{MARKETPLACE_LICENSE.summary}{" "}
+        <Link href={MARKETPLACE_LICENSE.path} className="text-cyan-700 underline dark:text-cyan-400">License Terms</Link>
+      </p>
 
       <H2>About this {l.kind.toLowerCase()}</H2>
       <p className="mt-3 max-w-3xl text-slate-600 dark:text-slate-400">{l.blurb} Published by @{l.author}. Fork it to make your own version, or use it as-is — everything runs in your browser.</p>
+
+      <H2>License</H2>
+      <p className="mt-3 max-w-3xl text-slate-600 dark:text-slate-400">
+        This {l.kind.toLowerCase()} — {l.price === 0 ? "free to fork" : `$${l.price}`} — is covered by our {MARKETPLACE_LICENSE.name}: {MARKETPLACE_LICENSE.summary}{" "}
+        <Link href={MARKETPLACE_LICENSE.path} className="text-cyan-700 underline dark:text-cyan-400">Read the full License Terms →</Link>
+      </p>
 
       {related.length > 0 && (
         <>
