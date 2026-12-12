@@ -2,15 +2,20 @@
 
 import { useEffect, useRef, useState } from "react";
 
-// Color-blind-safe, consistent series palette (Okabe–Ito inspired) used across every solver.
+// Cinematic brand palette — the canonical studio data-viz colors, aligned to the viz
+// engine's `polyDark` theme (src/lib/viz/theme.ts): base #0b0a1a, violet→cyan brand ramp,
+// colour-blind-safe series order. Every studio that draws through PALETTE inherits the
+// unified cinematic look; `gridMinor`/`textBright` are additive and non-breaking.
 export const PALETTE = {
-  bg: "#020617",
-  grid: "#1e293b",
-  axis: "#334155",
-  text: "#94a3b8",
+  bg: "#0b0a1a",
+  grid: "#20203a",
+  gridMinor: "#17172b",
+  axis: "#3a3a52",
+  text: "#8a8aa3",
+  textBright: "#e7e7f2",
   primary: "#22d3ee",
   accent: "#a3e635",
-  series: ["#22d3ee", "#a3e635", "#f59e0b", "#c084fc", "#f472b6", "#38bdf8", "#fb7185"],
+  series: ["#22d3ee", "#7c4dff", "#f472b6", "#34d399", "#fbbf24", "#60a5fa", "#f87171", "#a3e635"],
 } as const;
 
 // Hi-DPI canvas setup — crisp on retina/4K. Call this in your draw effect INSTEAD of getContext("2d").
@@ -26,6 +31,46 @@ export function hidpi(canvas: HTMLCanvasElement, w: number, h: number): CanvasRe
   const ctx = canvas.getContext("2d")!;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   return ctx;
+}
+
+// Cinematic backdrop: fills the brand base and lays down a crisp two-tier grid
+// (major + minor) in the logical W×H space. One call gives any studio the unified,
+// publication-grade look of the viz engine. Opt-in — call it at the top of a draw
+// pass instead of a bespoke background fill.
+export function cinematicBackdrop(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  opts: { grid?: boolean; major?: number } = {},
+): void {
+  const { grid = true, major = 80 } = opts;
+  ctx.fillStyle = PALETTE.bg;
+  ctx.fillRect(0, 0, w, h);
+  if (!grid) return;
+  const minor = Math.max(16, Math.round(major / 4));
+  ctx.lineWidth = 1;
+  const line = (step: number, color: string) => {
+    ctx.strokeStyle = color;
+    ctx.beginPath();
+    for (let x = step; x < w; x += step) { ctx.moveTo(Math.round(x) + 0.5, 0); ctx.lineTo(Math.round(x) + 0.5, h); }
+    for (let y = step; y < h; y += step) { ctx.moveTo(0, Math.round(y) + 0.5); ctx.lineTo(w, Math.round(y) + 0.5); }
+    ctx.stroke();
+  };
+  line(minor, PALETTE.gridMinor);
+  line(major, PALETTE.grid);
+}
+
+// Crisp x/y axis lines through an origin, in the brand axis colour. Pure chrome —
+// studios keep their own data drawing and tick labels.
+export function drawAxes(ctx: CanvasRenderingContext2D, w: number, h: number, ox: number, oy: number): void {
+  ctx.strokeStyle = PALETTE.axis;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, Math.round(oy) + 0.5);
+  ctx.lineTo(w, Math.round(oy) + 0.5);
+  ctx.moveTo(Math.round(ox) + 0.5, 0);
+  ctx.lineTo(Math.round(ox) + 0.5, h);
+  ctx.stroke();
 }
 
 // Shareable state: mirrors a set of numeric params into the URL query string so a configured
