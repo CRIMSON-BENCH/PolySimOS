@@ -129,7 +129,9 @@ async function callClaude(client, model, t, usage) {
     try {
       const res = await client.messages.create({
         model,
-        max_tokens: 1500,
+        // Headroom so richer topics' full JSON (intro + several sections + FAQ +
+        // governing) is never truncated mid-string; billed on actual output, not the cap.
+        max_tokens: 4096,
         messages: [{ role: "user", content: buildPrompt(t) }],
       });
       if (res.usage) {
