@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
-import { getStripe, priceIdForSlug, siteBaseUrl } from "@/lib/stripe";
+import { getStripe, siteBaseUrl } from "@/lib/stripe";
 import { resolveSku } from "@/lib/pricing";
+import { getProduct } from "@/lib/products";
+import { createPolyCheckout } from "@/lib/checkout";
 import { getAuthedUserId } from "@crimson-bench/core/auth";
-import type Stripe from "stripe";
 
 export const runtime = "nodejs";
 
@@ -31,23 +32,6 @@ export async function POST(req: Request) {
   }
 
   const base = siteBaseUrl();
-  // Prefer a pre-existing Stripe Price if one is configured for a catalog slug.
-  const existingPrice = sku.metadata.kind === "product" || sku.metadata.kind === "subscription"
-    ? priceIdForSlug(slug)
-    : undefined;
-
-  const lineItem: Stripe.Checkout.SessionCreateParams.LineItem = existingPrice
-    ? { price: existingPrice, quantity: 1 }
-    : {
-        quantity: 1,
-        price_data: {
-          currency: "usd",
-          unit_amount: sku.amount,
-          product_data: { name: sku.name, description: sku.description },
-          ...(sku.mode === "subscription" ? { recurring: { interval: sku.interval ?? "month" } } : {}),
-        },
-      };
-
   const nextPath = next && next.startsWith("/") ? next : "/dashboard";
   const success = `${base}/unlocked?k=${encodeURIComponent(sku.grantKey)}&next=${encodeURIComponent(nextPath)}`;
   const referer = req.headers.get("referer");
@@ -55,21 +39,30 @@ export async function POST(req: Request) {
 
   // The Clerk user id keys `entitlements` (plan) / `purchases` (one-time) in the webhook.
   const userId = await getAuthedUserId().catch(() => null);
-  const meta = { ...sku.metadata, grantKey: sku.grantKey, ...(email ? { email } : {}), ...(userId ? { user_id: userId } : {}) };
+
+  // Portfolio family for the canonical catalog id (poly_{family}_{slug}).
+  const kind = sku.metadata.kind;
+  const innerSlug = sku.metadata.slug ?? slug;
+  const family =
+    kind === "solver-unlock" ? "solver" : kind === "multi-unlock" ? "multi" : getProduct(slug)?.category ?? "product";
 
   try {
-    const session = await stripe.checkout.sessions.create({
+    const session = await createPolyCheckout(stripe, {
+      slug: innerSlug,
+      family,
+      name: sku.name,
+      description: sku.description,
+      amountCents: sku.amount,
       mode: sku.mode,
-      line_items: [lineItem],
-      success_url: success,
-      cancel_url: cancel,
-      metadata: meta,
-      ...(userId ? { client_reference_id: userId } : {}),
-      ...(email ? { customer_email: email } : {}),
-      // Carry grantKey + email onto the subscription so renewal/cancel webhook
-      // events can update the right person's entitlement.
-      ...(sku.mode === "subscription" ? { subscription_data: { metadata: meta } } : {}),
-      allow_promotion_codes: true,
+      interval: sku.interval,
+      grantKey: sku.grantKey,
+      catalog: "product",
+      seoSlug: innerSlug,
+      userId,
+      email,
+      successUrl: success,
+      cancelUrl: cancel,
+      extraMetadata: { kind, slug: innerSlug, ...(sku.metadata.cycle ? { cycle: sku.metadata.cycle } : {}) },
     });
     return NextResponse.json({ url: session.url });
   } catch (e) {
