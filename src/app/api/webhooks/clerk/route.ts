@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { Webhook } from "svix";
 import { buildConsentRecord, LEGAL_VERSION } from "@crimson-bench/core/legal";
+import { emailAccountWelcome } from "@/lib/email";
 
 export const runtime = "nodejs";
 
@@ -56,6 +57,9 @@ export async function POST(req: Request) {
       ip: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null,
       userAgent: req.headers.get("user-agent"),
     });
+    // Account-welcome email (transactional; carries PolySim's legal footer). Best-effort;
+    // idempotent on the Clerk user id so a webhook retry can't double-send.
+    if (email) await emailAccountWelcome({ to: email, idempotencyKey: `welcome:${userId}` });
   }
 
   return NextResponse.json({ ok: true, type: evt.type ?? null, legalVersion: LEGAL_VERSION });
