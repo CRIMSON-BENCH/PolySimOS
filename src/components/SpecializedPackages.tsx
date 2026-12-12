@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { PRODUCTS, priceLabel, categoryLabel, CATEGORY_ORDER } from "@/lib/products";
+import { trackCheckout } from "@/lib/analytics";
 import type { Product, ProductCategory } from "@/lib/products";
 
 // One-time / à-la-carte packs shown under the four subscription tiers.
@@ -26,6 +27,7 @@ function PackCard({ p }: { p: Product }) {
   async function buy() {
     setLoading(true);
     setError("");
+    trackCheckout({ slug: p.slug });
     try {
       const res = await fetch("/api/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug: p.slug }) });
       const data = await res.json();

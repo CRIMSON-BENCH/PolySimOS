@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { grant } from "@/lib/entitlements";
+import { trackPurchase } from "@/lib/analytics";
 
 function UnlockedInner() {
   const router = useRouter();
@@ -12,7 +13,11 @@ function UnlockedInner() {
   useEffect(() => {
     const key = params.get("k");
     const next = params.get("next") || "/dashboard";
-    if (key) grant(key);
+    if (key) {
+      grant(key);
+      // Paid conversion — the Stripe success redirect landed here with a grant key.
+      trackPurchase({ grantKey: key });
+    }
     setDone(true);
     const t = setTimeout(() => router.replace(next.startsWith("/") ? next : "/dashboard"), 1400);
     return () => clearTimeout(t);

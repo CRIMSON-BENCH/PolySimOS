@@ -4,6 +4,7 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { ChromeGate } from "@/components/ChromeGate";
 import { ChatWidget } from "@/components/ChatWidget";
+import { ConversionTracker } from "@/components/ConversionTracker";
 import { AuthProvider } from "@/lib/auth";
 import { ClerkProvider } from "@clerk/nextjs";
 import { Analytics } from "@vercel/analytics/react";
@@ -96,6 +97,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         signUpFallbackRedirectUrl="/dashboard"
       >
         <Shell>{children}</Shell>
+        <ConversionTracker />
       </ClerkProvider>
     );
   }
