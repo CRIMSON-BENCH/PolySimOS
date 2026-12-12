@@ -2,8 +2,12 @@ import { buildConsentRecord } from "@crimson-bench/core/legal";
 
 // Per-purchase clickwrap consent. The checkout CTA shows acknowledgementText({context:"purchase"})
 // (see components/PurchaseConsent); on checkout we record a versioned, timestamped acceptance to
-// the shared `legal_consents` table (schema v2, app_id-scoped) BEFORE creating the Stripe session,
-// with a `ref` that is also carried onto the session metadata so the acceptance ties to the order.
+// the shared `public.legal_consents` table BEFORE creating the Stripe session.
+//
+// Shared-table columns (match the other apps): id, user_id, app_id, version, kind, accepted_at,
+// ip, user_agent, created_at. There is NO `context` or `ref` column — signup vs purchase is the
+// `kind` column (kind='purchase' here), and the order tie lives on the `purchases` row
+// (stripe_session_id) plus the session's consent_ref metadata, not on this table.
 //
 // Best-effort: a purchase must never fail because consent logging did. No-ops until Supabase is
 // configured. Mirrors the signup consent writer in api/webhooks/clerk.
@@ -40,13 +44,12 @@ export async function recordPurchaseConsent(input: {
       },
       body: JSON.stringify({
         user_id: record.userId,
+        app_id: record.appId ?? APP_ID,
         version: record.version,
+        kind: record.context, // "purchase" → the existing `kind` column
         accepted_at: record.acceptedAt,
-        context: record.context,
-        ref: record.ref,
         ip: record.ip ?? null,
         user_agent: record.userAgent ?? null,
-        app_id: record.appId ?? APP_ID,
       }),
     });
   } catch {
