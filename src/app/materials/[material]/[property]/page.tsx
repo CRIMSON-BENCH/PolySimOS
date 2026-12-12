@@ -20,6 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ material:
     title: `${p.label} of ${m.name} — ${formatProp(m, p)}`,
     description: `The ${p.label.toLowerCase()} of ${m.name} is approximately ${formatProp(m, p)}. ${p.blurb}`,
     alternates: { canonical: `/materials/${m.slug}/${p.slug}` },
+    robots: { index: false, follow: true },
   };
 }
 

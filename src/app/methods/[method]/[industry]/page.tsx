@@ -26,6 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<{ method: s
     title: `${m.name} for ${ind.name} — Simulation Guide`,
     description: `How the ${m.name.toLowerCase()} is applied in ${ind.name.toLowerCase()}: ${ind.useCases.join(", ")}.`,
     alternates: { canonical: `/methods/${m.slug}/${ind.slug}` },
+    robots: { index: false, follow: true },
   };
 }
 

@@ -54,6 +54,7 @@ export async function generateMetadata({ params }: { params: Promise<{ instituti
     title: `Simulation Software for ${d} at ${i.name}`,
     description: `Free, browser-based simulation for ${d} students and researchers at ${i.name}. Runnable ${d.toLowerCase()} labs — no install, no license.`,
     alternates: { canonical: `/education/${i.slug}/${department}` },
+    robots: { index: false, follow: true },
   };
 }
 
