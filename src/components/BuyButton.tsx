@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { PurchaseConsent } from "@/components/PurchaseConsent";
 
 // Initiates Stripe Checkout for a product slug via our API route.
 // Falls back to a friendly message if Stripe keys aren't configured yet.
@@ -40,6 +41,7 @@ export function BuyButton({ slug, label, price }: { slug: string; label: string;
         {loading ? "Starting checkout…" : `${label} — ${price}`}
       </button>
       {error && <p className="mt-2 text-xs text-amber-600 dark:text-amber-400">{error}</p>}
+      <PurchaseConsent />
     </div>
   );
 }

@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { getStripe } from "@/lib/stripe";
+import { getWallet } from "@crimson-bench/core/wallet";
+import { tokensForGrantKey } from "@/lib/tokenPacks";
 
 export const runtime = "nodejs";
 
@@ -44,7 +46,13 @@ export async function POST(req: Request) {
       if ((s.mode ?? "payment") === "payment") {
         const userId = s.client_reference_id ?? s.metadata?.user_id ?? null;
         const productId = s.metadata?.grantKey ?? null; // product:/solver:/multi:
-        if (userId && productId) await recordPurchase({ userId, productId, sessionId: s.id });
+        if (userId && productId) {
+          await recordPurchase({ userId, productId, sessionId: s.id });
+          // Token top-up: credit the shared wallet when a compute-token pack is purchased.
+          // Idempotent on the Stripe session id, so a retried webhook never double-credits.
+          const tokens = tokensForGrantKey(productId);
+          if (tokens) await creditTokens({ userId, tokens, ref: s.id, reason: productId });
+        }
       }
       break;
     }
@@ -80,6 +88,19 @@ export async function POST(req: Request) {
   }
 
   return NextResponse.json({ received: true });
+}
+
+// Credit purchased compute tokens to the buyer's shared wallet (CB_TOKEN_WALLET_URL).
+// Best-effort: the purchase is already recorded, so a wallet hiccup must not fail the webhook.
+// getWallet().credit is idempotent on `ref` (the Stripe session id).
+async function creditTokens(args: { userId: string; tokens: number; ref: string; reason?: string }) {
+  try {
+    const wallet = getWallet(APP_ID);
+    if (!wallet.configured) return;
+    await wallet.credit(args);
+  } catch {
+    /* best-effort — token pack stays pending until a retry or manual reconcile */
+  }
 }
 
 // --- shared-table writers (schema v2, app_id-scoped; project cgdzcmehbqlngrqcorxg). ---

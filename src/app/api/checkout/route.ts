@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { getStripe, priceIdForSlug, siteBaseUrl } from "@/lib/stripe";
 import { resolveSku } from "@/lib/pricing";
 import { getAuthedUserId } from "@crimson-bench/core/auth";
+import { CLICKWRAP_VERSION } from "@crimson-bench/core/legal";
+import { recordPurchaseConsent } from "@/lib/consent";
+import { randomUUID } from "node:crypto";
 import type Stripe from "stripe";
 
 export const runtime = "nodejs";
@@ -55,7 +58,21 @@ export async function POST(req: Request) {
 
   // The Clerk user id keys `entitlements` (plan) / `purchases` (one-time) in the webhook.
   const userId = await getAuthedUserId().catch(() => null);
-  const meta = { ...sku.metadata, grantKey: sku.grantKey, ...(email ? { email } : {}), ...(userId ? { user_id: userId } : {}) };
+
+  // Per-purchase clickwrap: the CTA shows the acknowledgement (<PurchaseConsent/>); clicking buy
+  // is the acceptance. Record it to legal_consents before creating the session, and carry the ref
+  // onto the session metadata so the acceptance ties to the resulting order.
+  const consentRef = randomUUID();
+  if (userId) {
+    await recordPurchaseConsent({
+      userId,
+      ref: consentRef,
+      ip: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null,
+      userAgent: req.headers.get("user-agent"),
+    });
+  }
+
+  const meta = { ...sku.metadata, grantKey: sku.grantKey, consent_ref: consentRef, consent_version: CLICKWRAP_VERSION, ...(email ? { email } : {}), ...(userId ? { user_id: userId } : {}) };
 
   try {
     const session = await stripe.checkout.sessions.create({

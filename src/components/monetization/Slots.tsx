@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useEntitlement, useHasPlan } from "@/lib/entitlements";
 import { useAuth } from "@/lib/auth";
+import { PurchaseConsent } from "@/components/PurchaseConsent";
 import {
   SOLVER_UNLOCK_PREFIX,
   MULTI_UNLOCK_PREFIX,
@@ -45,6 +46,7 @@ function CheckoutCTA({ sku, label, sublabel, next, cycle }: { sku: string; label
       </button>
       {sublabel && !err && <p className="mt-1.5 text-center text-xs text-slate-500">{sublabel}</p>}
       {err && <p className="mt-1.5 text-center text-xs text-amber-600 dark:text-amber-400">{err}</p>}
+      <PurchaseConsent className="text-center" />
     </div>
   );
 }
