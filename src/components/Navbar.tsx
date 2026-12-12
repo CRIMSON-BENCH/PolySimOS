@@ -11,6 +11,7 @@ const MENU: { label: string; sections: { title: string; links: { name: string; h
       {
         title: "Workspace",
         links: [
+          { name: "Inverse Design", href: "/product/inverse-design" },
           { name: "Node Graph", href: "/product/node-graph" },
           { name: "Live Render", href: "/product/live-render" },
           { name: "AI Copilot", href: "/product/ai-copilot" },
