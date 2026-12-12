@@ -1,9 +1,10 @@
-// The 356K catalog — `product_files` rows + the product ZIPs in Vercel Blob — lives in a SEPARATE
-// Supabase project and Blob store from the shared OPERATIONAL project (purchases, entitlements,
-// legal_consents, download_audit). Catalog reads and the private-asset Blob stream resolve through
-// here against the dedicated CATALOG_* env, falling back to the shared project so local/dev and
-// the seed catalog still work. Operational tables keep using the shared env (lib/downloads
-// supabaseEnv, api/webhooks, api/stripe-webhook) — this helper is ONLY for the catalog seam.
+// The 356K catalog — `product_files` rows + the product ZIPs in Vercel Blob — resolves through this
+// one seam. It can point at a dedicated catalog Supabase project (CATALOG_* env) if one is ever
+// provisioned, but by default `product_files` is loaded into the app's own main Supabase (the same
+// project that holds purchases, entitlements, legal_consents, download_audit), so the fallback path
+// serves the catalog and CATALOG_* stays unset. The product ZIPs live in the app's existing Vercel
+// Blob store. Operational reads/writes always use the shared env (lib/downloads supabaseEnv,
+// api/webhooks, api/stripe-webhook) — this helper is ONLY for the catalog seam.
 
 export interface SupaEnv {
   url: string;
@@ -17,9 +18,10 @@ function clean(url: string | undefined, key: string | undefined): SupaEnv | null
 }
 
 /**
- * Catalog Supabase (the `product_files` table). Prefers the dedicated catalog project
- * (CATALOG_SUPABASE_URL + CATALOG_SUPABASE_KEY, e.g. project ref dvrfsqxxufnjuheunbev), and falls
- * back to the shared project so the seed catalog + dev keep resolving when it isn't set.
+ * Catalog Supabase (the `product_files` table). Prefers a dedicated catalog project
+ * (CATALOG_SUPABASE_URL + CATALOG_SUPABASE_KEY) when one is set, otherwise falls back to the app's
+ * own main Supabase (NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY) — where `product_files`
+ * is loaded directly, so no separate catalog project is required and CATALOG_SUPABASE_URL stays unset.
  */
 export function catalogSupabaseEnv(): SupaEnv | null {
   return (
