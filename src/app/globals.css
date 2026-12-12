@@ -29,12 +29,16 @@ html {
   scroll-behavior: smooth;
 }
 
-/* Node-graph grid accent used on hero/section backgrounds */
+/* Node-graph "blueprint" grid used on the hero and every studio stage.
+   Two-tier (major + minor) for cinematic depth; neutral slate so it reads
+   correctly on both the light hero and the dark studio stage. */
 .grid-bg {
   background-image:
-    linear-gradient(to right, rgba(148, 163, 184, 0.08) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.08) 1px, transparent 1px);
-  background-size: 28px 28px;
+    linear-gradient(to right, rgba(148, 163, 184, 0.09) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.09) 1px, transparent 1px),
+    linear-gradient(to right, rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+  background-size: 112px 112px, 112px 112px, 28px 28px, 28px 28px;
 }
 
 /* ---------------------------------------------------------------------------
