@@ -18,7 +18,7 @@ function clean(url: string | undefined, key: string | undefined): SupaEnv | null
 
 /**
  * Catalog Supabase (the `product_files` table). Prefers the dedicated catalog project
- * (CATALOG_SUPABASE_URL + CATALOG_SUPABASE_KEY, e.g. project ref slhnzpzenlhwklhfwjcc), and falls
+ * (CATALOG_SUPABASE_URL + CATALOG_SUPABASE_KEY, e.g. project ref dvrfsqxxufnjuheunbev), and falls
  * back to the shared project so the seed catalog + dev keep resolving when it isn't set.
  */
 export function catalogSupabaseEnv(): SupaEnv | null {
