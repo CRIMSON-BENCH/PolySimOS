@@ -64,7 +64,13 @@ export async function GET(req: Request) {
   try {
     const source = await resolveSourceUrl(ref);
     if (!source) return NextResponse.json({ error: "Asset unavailable." }, { status: 404 });
-    const upstream = await fetch(source, { cache: "no-store" });
+    // The private Blob store returns 403 for its URL without auth, so stream it server-side
+    // with the store token (BLOB_READ_WRITE_TOKEN never leaves the server). Public blobs ignore it.
+    const blobToken = process.env.BLOB_READ_WRITE_TOKEN;
+    const upstream = await fetch(source, {
+      cache: "no-store",
+      headers: blobToken ? { Authorization: `Bearer ${blobToken}` } : undefined,
+    });
     if (!upstream.ok || !upstream.body) {
       return NextResponse.json({ error: "Asset unavailable." }, { status: 502 });
     }
@@ -93,7 +99,9 @@ async function resolveSourceUrl(ref: { url?: string; pathname?: string }): Promi
       head: (u: string, opts?: { token?: string }) => Promise<{ url: string; downloadUrl?: string }>;
     };
     const meta = await head(target, blobToken ? { token: blobToken } : undefined);
-    return meta.downloadUrl ?? meta.url;
+    // Prefer the canonical URL; the GET handler streams it with the store token. The private
+    // store's downloadUrl also 403s without auth, so a bare fetch of either needs the header.
+    return meta.url ?? meta.downloadUrl;
   } catch {
     // Public store or head() unavailable → fall back to the stored URL directly.
     return ref.url ?? null;
