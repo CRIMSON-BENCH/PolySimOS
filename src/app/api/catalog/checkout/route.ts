@@ -4,6 +4,9 @@ import { getCatalogItem, grantKeyFor } from "@/lib/catalog";
 import { createPolyCheckout } from "@/lib/checkout";
 import { isBlockedBot } from "@/lib/botid";
 import { getAuthedUserId } from "@crimson-bench/core/auth";
+import { CLICKWRAP_VERSION } from "@crimson-bench/core/legal";
+import { recordPurchaseConsent } from "@/lib/consent";
+import { randomUUID } from "node:crypto";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -36,6 +39,18 @@ export async function POST(req: Request) {
   const grantKey = grantKeyFor(item.slug);
   // The buyer's Clerk id keys the `purchases` row; the download gate reads by this id.
   const userId = await getAuthedUserId().catch(() => null);
+
+  // Per-purchase clickwrap acceptance (see <PurchaseConsent/>), recorded before the session.
+  const consentRef = randomUUID();
+  if (userId) {
+    await recordPurchaseConsent({
+      userId,
+      ref: consentRef,
+      ip: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null,
+      userAgent: req.headers.get("user-agent"),
+    });
+  }
+
   try {
     const session = await createPolyCheckout(stripe, {
       slug: item.slug,
@@ -51,6 +66,7 @@ export async function POST(req: Request) {
       email,
       successUrl: `${base}/unlocked?k=${encodeURIComponent(grantKey)}&next=${encodeURIComponent(`/catalog/${item.slug}`)}`,
       cancelUrl: `${base}/catalog/${item.slug}`,
+      extraMetadata: { consent_ref: consentRef, consent_version: CLICKWRAP_VERSION },
     });
     return NextResponse.json({ url: session.url });
   } catch (e) {

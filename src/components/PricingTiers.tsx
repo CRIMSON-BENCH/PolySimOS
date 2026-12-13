@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { trackCheckout } from "@/lib/analytics";
+import { PurchaseConsent } from "@/components/PurchaseConsent";
 
 type Tier = { name: string; slug: string | null; monthly: number | null; tagline: string; popular?: boolean; cta: string; href?: string; features: string[] };
 
@@ -72,6 +73,7 @@ export function PricingTiers() {
         ))}
       </div>
       <p className="mt-4 text-center text-xs text-slate-500">Or skip subscriptions — unlock any single solver for <span className="font-semibold">$2</span> or a full workflow for <span className="font-semibold">$5</span>, one-time.</p>
+      <PurchaseConsent className="mx-auto max-w-2xl text-center" />
     </div>
   );
 }

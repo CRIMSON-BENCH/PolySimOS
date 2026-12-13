@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { trackCheckout } from "@/lib/analytics";
+import { PurchaseConsent } from "@/components/PurchaseConsent";
 
 // Buy + gated-download actions for a catalog product. Buy → Stripe checkout (one-time); the
 // webhook records the entitlement, then Download → the signed-URL gate serves the full asset
@@ -57,6 +58,7 @@ export function CatalogActions({ slug, price }: { slug: string; price: number })
         </button>
       </div>
       {msg && <p className="mt-2 text-xs text-slate-400">{msg}</p>}
+      <PurchaseConsent className="max-w-xl" />
     </div>
   );
 }

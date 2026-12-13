@@ -4,6 +4,9 @@ import { resolveSku } from "@/lib/pricing";
 import { getProduct } from "@/lib/products";
 import { createPolyCheckout } from "@/lib/checkout";
 import { getAuthedUserId } from "@crimson-bench/core/auth";
+import { CLICKWRAP_VERSION } from "@crimson-bench/core/legal";
+import { recordPurchaseConsent } from "@/lib/consent";
+import { randomUUID } from "node:crypto";
 
 export const runtime = "nodejs";
 
@@ -46,6 +49,19 @@ export async function POST(req: Request) {
   const family =
     kind === "solver-unlock" ? "solver" : kind === "multi-unlock" ? "multi" : getProduct(slug)?.category ?? "product";
 
+  // Per-purchase clickwrap: the CTA shows the acknowledgement (<PurchaseConsent/>); clicking buy
+  // is the acceptance. Record it to legal_consents before creating the session, and carry the ref
+  // onto the session metadata so the acceptance ties to the resulting order.
+  const consentRef = randomUUID();
+  if (userId) {
+    await recordPurchaseConsent({
+      userId,
+      ref: consentRef,
+      ip: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null,
+      userAgent: req.headers.get("user-agent"),
+    });
+  }
+
   try {
     const session = await createPolyCheckout(stripe, {
       slug: innerSlug,
@@ -62,7 +78,7 @@ export async function POST(req: Request) {
       email,
       successUrl: success,
       cancelUrl: cancel,
-      extraMetadata: { kind, slug: innerSlug, ...(sku.metadata.cycle ? { cycle: sku.metadata.cycle } : {}) },
+      extraMetadata: { kind, slug: innerSlug, consent_ref: consentRef, consent_version: CLICKWRAP_VERSION, ...(sku.metadata.cycle ? { cycle: sku.metadata.cycle } : {}) },
     });
     return NextResponse.json({ url: session.url });
   } catch (e) {
