@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useEntitlement, useHasPlan } from "@/lib/entitlements";
 import { useAuth } from "@/lib/auth";
+import { trackCheckout } from "@/lib/analytics";
 import {
   SOLVER_UNLOCK_PREFIX,
   MULTI_UNLOCK_PREFIX,
@@ -15,6 +16,7 @@ import {
 // Shared checkout initiator. `sku` is what /api/checkout resolves; `next` is
 // where to return after a successful purchase (the current page).
 async function startCheckout(sku: string, next: string, cycle?: "month" | "year", email?: string | null) {
+  trackCheckout({ slug: sku, cycle: cycle ?? null });
   const res = await fetch("/api/checkout", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
