@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { emailAssetReady, siteUrl } from "@/lib/email";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic"; // per-user, never cache
@@ -56,6 +57,17 @@ export async function POST(req: Request) {
   if (!slug || !path.startsWith("/")) return NextResponse.json({ ok: false, error: "invalid" }, { status: 400 });
   try {
     const { data } = await ctx.db.from("scenarios").insert({ email: ctx.email, slug, name, path }).select("id").single();
+    // "Your simulation is ready" confirmation (transactional; carries PolySim's legal footer).
+    // Best-effort and idempotent on the new row id, so it only fires on a real persisted save.
+    if (data?.id) {
+      await emailAssetReady({
+        to: ctx.email,
+        artifactLabel: "saved simulation",
+        resultUrl: siteUrl(path),
+        summary: `"${name}" is saved to your workspace and ready to open.`,
+        idempotencyKey: `scenario:${data.id}`,
+      });
+    }
     return NextResponse.json({ ok: true, id: data?.id ?? null });
   } catch {
     // Table may not exist yet — don't hard-fail the UX.
