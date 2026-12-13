@@ -6,7 +6,7 @@ import { ProductGrid } from "@/components/ProductCard";
 import { contextualProducts } from "@/lib/products";
 import { softwareAppLd } from "@/lib/seo";
 
-const FEATURES: Record<string, { name: string; lede: string; body: string[]; cta: string }> = {
+const FEATURES: Record<string, { name: string; lede: string; body: string[]; cta: string; href?: string }> = {
   "node-graph": {
     name: "Visual Node Graph",
     lede: "Build simulations by wiring logic blocks — no boilerplate, no framework lock-in.",
@@ -51,6 +51,18 @@ const FEATURES: Record<string, { name: string; lede: string; body: string[]; cta
       "You control the trade-off: keep everything local and free, or spend tokens for speed and scale — with a live cost estimate before you commit.",
     ],
     cta: "See pricing",
+    href: "/pricing",
+  },
+  "inverse-design": {
+    name: "Inverse Design",
+    lede: "Don't describe the simulation — describe the outcome. State a goal and constraints, and PolySim builds the sim, runs the real physics, reads the result, and iterates the parameters until it converges.",
+    body: [
+      "Traditional tools make you specify a design and then simulate it to see if it works. Inverse Design flips that: you state what you want — \"a cantilever beam that holds 500 N under 2 mm of deflection, minimize mass\" — and the optimizer searches the design space, running the actual solver at each step, until it meets the goal.",
+      "It's the agentic loop no desktop tool offers: build → run → read-the-result → adjust → repeat, in your browser. The deterministic optimizer is free; optional AI narration explains each step and why it moved the parameters the way it did.",
+      "Works across domains — structures, controls, antennas, airfoils, heat sinks, portfolios — and every converged design is a live, shareable, citable simulation (mint a DOI and the citation links back).",
+    ],
+    cta: "Open Inverse Design",
+    href: "/design",
   },
 };
 
@@ -82,7 +94,7 @@ export default async function FeaturePage({ params }: { params: Promise<{ featur
       title={f.name}
       lede={f.lede}
     >
-      <Link href="/studio" className="mt-6 inline-block rounded-lg bg-cyan-600 px-6 py-3 font-semibold text-white transition hover:bg-cyan-700">
+      <Link href={f.href ?? "/studio"} className="mt-6 inline-block rounded-lg bg-cyan-600 px-6 py-3 font-semibold text-white transition hover:bg-cyan-700">
         {f.cta} →
       </Link>
       <Prose>
