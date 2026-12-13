@@ -184,7 +184,7 @@ export function entitlementFor(
 // ---------------------------------------------------------------------------
 
 const FILES_TABLE = process.env.PRODUCT_FILES_TABLE || "product_files";
-const FILES_KEY = process.env.PRODUCT_FILES_KEY_COLUMN || "slug";
+const FILES_KEY = process.env.PRODUCT_FILES_KEY_COLUMN || "sku_id";
 
 export interface BlobRef {
   /** Permanent Blob URL (server-only). */
