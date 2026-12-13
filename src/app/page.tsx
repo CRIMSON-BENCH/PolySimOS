@@ -6,6 +6,9 @@ import { DISCLAIMER_SHORT } from "@/lib/disclaimer";
 import { PRODUCT_COUNT } from "@/lib/products";
 import { IdleFinderPrompt } from "@/components/IdleFinderPrompt";
 import { SolverMarquee } from "@/components/SolverMarquee";
+import { DescribeSimBox } from "@/components/DescribeSimBox";
+import { EmbeddedStudio } from "@/components/studio/EmbeddedStudio";
+import { SIMS } from "@/app/studio/page";
 
 export const metadata: Metadata = {
   title: "PolySim OS — The Everything Engine for Simulation",
@@ -42,6 +45,11 @@ export default function Home() {
             Connect physics, biology, chemistry, and math in a single AI-powered workspace.
             For the minds who can see the equations — turn them into running reality.
           </p>
+
+          {/* Natural-language → runnable simulation: describe it, land in a live studio. */}
+          <DescribeSimBox sims={SIMS} />
+          <p className="mt-2 text-xs text-slate-400">Type what you want to simulate — jump straight into a live, interactive studio. Free, no login.</p>
+
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <Link href="/studio" className="rounded-lg bg-cyan-600 px-6 py-3 font-semibold text-white transition hover:bg-cyan-700">
               Launch Studio — free
@@ -65,7 +73,17 @@ export default function Home() {
             node graph, and watch it run in real time.
           </p>
         </div>
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+
+        {/* A real, running simulation — not a screenshot. Interact with it right here. */}
+        <div className="mx-auto mt-8 max-w-4xl">
+          <EmbeddedStudio slug="double-pendulum" kind="solver" />
+          <p className="mt-2 text-center text-xs text-slate-400">
+            A live double pendulum, running in your browser. Drag the controls — then{" "}
+            <Link href="/studio" className="text-cyan-600 hover:underline dark:text-cyan-400">explore all {/* count */}400+ simulators</Link>.
+          </p>
+        </div>
+
+        <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map((f) => (
             <Link key={f.href} href={f.href} className="group rounded-2xl border border-slate-200 bg-white p-6 transition hover:border-cyan-400 hover:shadow-lg dark:border-slate-800 dark:bg-slate-900 dark:hover:border-cyan-500">
               <h3 className="font-bold text-slate-900 group-hover:text-cyan-600 dark:text-slate-100 dark:group-hover:text-cyan-400">{f.title}</h3>
