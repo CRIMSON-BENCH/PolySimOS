@@ -43,3 +43,14 @@ export const LISTINGS: Listing[] = SEEDS.map((s, i) => {
 
 export function getListing(slug: string): Listing | undefined { return LISTINGS.find((l) => l.slug === slug); }
 export function getAllListingSlugs(): string[] { return LISTINGS.map((l) => l.slug); }
+
+/**
+ * The single-business-use license every marketplace Product carries — paid or free to fork.
+ * Surfaced on each listing and at the buy/fork CTA; full terms live at `path`.
+ */
+export const MARKETPLACE_LICENSE = {
+  path: "/license",
+  name: "Single-Business-Use License",
+  summary:
+    "Licensed for single-business use — run, edit, and adapt it for your own work or your employer's. No reselling, redistribution, or republishing of the product or its derivatives.",
+} as const;

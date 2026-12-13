@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { PRODUCTS, priceLabel, categoryLabel, CATEGORY_ORDER } from "@/lib/products";
+import { trackCheckout } from "@/lib/analytics";
 import type { Product, ProductCategory } from "@/lib/products";
+import { PurchaseConsent } from "@/components/PurchaseConsent";
 
 // One-time / à-la-carte packs shown under the four subscription tiers.
 const ONE_TIME_CATEGORIES: ProductCategory[] = CATEGORY_ORDER.filter(
@@ -26,6 +28,7 @@ function PackCard({ p }: { p: Product }) {
   async function buy() {
     setLoading(true);
     setError("");
+    trackCheckout({ slug: p.slug });
     try {
       const res = await fetch("/api/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug: p.slug }) });
       const data = await res.json();
@@ -84,6 +87,7 @@ export function SpecializedPackages() {
           </div>
         ))}
       </div>
+      <PurchaseConsent className="mt-6 max-w-2xl" />
     </div>
   );
 }

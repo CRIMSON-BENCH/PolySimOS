@@ -2,6 +2,8 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
+import { downloadBrandedPng, startBrandedCapture, type BrandedCapture } from "@/lib/brandExport";
+import { copyCurrentLink } from "@/lib/studioKit";
 
 // Shared visual shell for every live Studio simulation.
 export function StudioChrome({
@@ -19,33 +21,50 @@ export function StudioChrome({
 }) {
   const stageRef = useRef<HTMLDivElement>(null);
   const recRef = useRef<MediaRecorder | null>(null);
+  const captureRef = useRef<BrandedCapture | null>(null);
   const [recording, setRecording] = useState(false);
+  const [shareMsg, setShareMsg] = useState("Share");
   const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
+  // Copy a link to this exact (parameterized) simulation state.
+  const share = async () => {
+    const ok = await copyCurrentLink();
+    setShareMsg(ok ? "Link copied ✓" : "Press ⌘C");
+    setTimeout(() => setShareMsg("Share"), 1800);
+  };
+
+  // Download the current frame as a PNG with a PolySim watermark bar.
   const exportPng = () => {
     const cv = stageRef.current?.querySelector("canvas");
     if (!cv) return;
-    const a = document.createElement("a");
-    a.href = cv.toDataURL("image/png");
-    a.download = `${slug}.png`;
-    a.click();
+    downloadBrandedPng(cv, slug, title);
   };
 
-  // Record the live animation to a downloadable video (native MediaRecorder — no deps).
+  // Record the live animation to a downloadable, watermarked video (native
+  // MediaRecorder — no deps). Falls back to the raw canvas stream if branded
+  // compositing is unavailable, so recording always works.
   const record = () => {
     if (recording) { recRef.current?.stop(); return; }
     const cv = stageRef.current?.querySelector("canvas") as (HTMLCanvasElement & { captureStream?: (fps: number) => MediaStream }) | null;
     if (!cv || typeof cv.captureStream !== "function" || typeof MediaRecorder === "undefined") return;
+    const branded = startBrandedCapture(cv, title, 30);
     let stream: MediaStream;
-    try { stream = cv.captureStream(30); } catch { return; }
+    if (branded) {
+      captureRef.current = branded;
+      stream = branded.stream;
+    } else {
+      try { stream = cv.captureStream(30); } catch { return; }
+    }
     const mime = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].find((m) => MediaRecorder.isTypeSupported(m)) || "video/webm";
     const rec = new MediaRecorder(stream, { mimeType: mime });
     const chunks: BlobPart[] = [];
     rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
     rec.onstop = () => {
+      captureRef.current?.stop();
+      captureRef.current = null;
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob(chunks, { type: "video/webm" }));
-      a.download = `${slug}.webm`;
+      a.download = `polysim-${slug}.webm`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
       setRecording(false);
@@ -68,8 +87,10 @@ export function StudioChrome({
         </div>
         <div className="flex items-center gap-3">
           <span className="hidden text-xs text-slate-400 lg:block">{tagline}</span>
-          <button onClick={record} title={recording ? "Stop recording" : "Record the animation to a video (max 8s)"} className={recording ? "rounded-md border border-red-400 bg-red-50 px-2 py-1 text-[11px] font-semibold text-red-600 transition dark:border-red-500/50 dark:bg-red-950/40 dark:text-red-400" : "rounded-md border border-slate-300 px-2 py-1 text-[11px] font-semibold text-slate-600 transition hover:border-cyan-400 hover:text-cyan-700 dark:border-slate-700 dark:text-slate-300 dark:hover:text-cyan-300"}>{recording ? "■ Stop" : "● REC"}</button>
-          <button onClick={exportPng} title="Download this view as PNG" className="rounded-md border border-slate-300 px-2 py-1 text-[11px] font-semibold text-slate-600 transition hover:border-cyan-400 hover:text-cyan-700 dark:border-slate-700 dark:text-slate-300 dark:hover:text-cyan-300">⤓ PNG</button>
+          <button onClick={share} title="Copy a link to this exact simulation setup" aria-label="Copy a shareable link to this simulation" className="rounded-md border border-slate-300 px-2 py-1 text-[11px] font-semibold text-slate-600 transition hover:border-cyan-400 hover:text-cyan-700 dark:border-slate-700 dark:text-slate-300 dark:hover:text-cyan-300">🔗 {shareMsg}</button>
+          <button onClick={record} title={recording ? "Stop recording" : "Record the animation to a watermarked video (max 8s)"} aria-label={recording ? "Stop recording" : "Record a watermarked video of this simulation"} className={recording ? "rounded-md border border-red-400 bg-red-50 px-2 py-1 text-[11px] font-semibold text-red-600 transition dark:border-red-500/50 dark:bg-red-950/40 dark:text-red-400" : "rounded-md border border-slate-300 px-2 py-1 text-[11px] font-semibold text-slate-600 transition hover:border-cyan-400 hover:text-cyan-700 dark:border-slate-700 dark:text-slate-300 dark:hover:text-cyan-300"}>{recording ? "■ Stop" : "● REC"}</button>
+          <button onClick={exportPng} title="Download this view as a watermarked PNG" aria-label="Download this view as a watermarked PNG" className="rounded-md border border-slate-300 px-2 py-1 text-[11px] font-semibold text-slate-600 transition hover:border-cyan-400 hover:text-cyan-700 dark:border-slate-700 dark:text-slate-300 dark:hover:text-cyan-300">⤓ PNG</button>
+          <span aria-live="polite" className="sr-only">{recording ? "Recording in progress" : ""}</span>
         </div>
       </div>
       <div className="grid gap-0 lg:grid-cols-[1fr_18rem]">

@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: { params: Promise<{ usecase: 
   const { usecase, audience } = await params;
   const u = getUseCase(usecase); const a = getAudience(audience);
   if (!u || !a) return {};
-  return { title: `${u.title} — for ${a.name}`, description: `${u.title}, made for ${a.name.toLowerCase()} ${a.frame}. Free, interactive, runs in your browser.`, alternates: { canonical: `/use-cases/${u.slug}/for/${a.slug}` } };
+  return { title: `${u.title} — for ${a.name}`, description: `${u.title}, made for ${a.name.toLowerCase()} ${a.frame}. Free, interactive, runs in your browser.`, alternates: { canonical: `/use-cases/${u.slug}/for/${a.slug}` }, robots: { index: false, follow: true } };
 }
 
 export default async function Page({ params }: { params: Promise<{ usecase: string; audience: string }> }) {

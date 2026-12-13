@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
 import { getStripe, siteBaseUrl } from "@/lib/stripe";
 import { getCatalogItem, grantKeyFor } from "@/lib/catalog";
+import { createPolyCheckout } from "@/lib/checkout";
 import { isBlockedBot } from "@/lib/botid";
 import { getAuthedUserId } from "@crimson-bench/core/auth";
+import { CLICKWRAP_VERSION } from "@crimson-bench/core/legal";
+import { recordPurchaseConsent } from "@/lib/consent";
+import { randomUUID } from "node:crypto";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -35,25 +39,34 @@ export async function POST(req: Request) {
   const grantKey = grantKeyFor(item.slug);
   // The buyer's Clerk id keys the `purchases` row; the download gate reads by this id.
   const userId = await getAuthedUserId().catch(() => null);
+
+  // Per-purchase clickwrap acceptance (see <PurchaseConsent/>), recorded before the session.
+  const consentRef = randomUUID();
+  if (userId) {
+    await recordPurchaseConsent({
+      userId,
+      ref: consentRef,
+      ip: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null,
+      userAgent: req.headers.get("user-agent"),
+    });
+  }
+
   try {
-    const session = await stripe.checkout.sessions.create({
+    const session = await createPolyCheckout(stripe, {
+      slug: item.slug,
+      family: item.family,
+      name: item.title,
+      description: item.summary,
+      amountCents: Math.round(item.price * 100),
       mode: "payment",
-      ...(userId ? { client_reference_id: userId } : {}),
-      line_items: [
-        {
-          quantity: 1,
-          price_data: {
-            currency: "usd",
-            unit_amount: Math.round(item.price * 100),
-            product_data: { name: item.title, description: item.summary },
-          },
-        },
-      ],
-      success_url: `${base}/unlocked?k=${encodeURIComponent(grantKey)}&next=${encodeURIComponent(`/catalog/${item.slug}`)}`,
-      cancel_url: `${base}/catalog/${item.slug}`,
-      metadata: { grantKey, app_id: "poly", family: item.family, catalog: "sim", seo_slug: item.slug, ...(email ? { email } : {}), ...(userId ? { user_id: userId } : {}) },
-      ...(email ? { customer_email: email } : {}),
-      allow_promotion_codes: true,
+      grantKey,
+      catalog: "sim",
+      seoSlug: item.slug,
+      userId,
+      email,
+      successUrl: `${base}/unlocked?k=${encodeURIComponent(grantKey)}&next=${encodeURIComponent(`/catalog/${item.slug}`)}`,
+      cancelUrl: `${base}/catalog/${item.slug}`,
+      extraMetadata: { consent_ref: consentRef, consent_version: CLICKWRAP_VERSION },
     });
     return NextResponse.json({ url: session.url });
   } catch (e) {

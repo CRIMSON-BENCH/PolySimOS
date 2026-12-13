@@ -11,6 +11,7 @@ const MENU: { label: string; sections: { title: string; links: { name: string; h
       {
         title: "Workspace",
         links: [
+          { name: "Inverse Design", href: "/product/inverse-design" },
           { name: "Node Graph", href: "/product/node-graph" },
           { name: "Live Render", href: "/product/live-render" },
           { name: "AI Copilot", href: "/product/ai-copilot" },
@@ -176,6 +177,9 @@ export function Navbar() {
           <Link href="/developers" className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
             Developers
           </Link>
+          <Link href="/store" className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
+            Store
+          </Link>
           <Link href="/pricing" className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800">
             Pricing
           </Link>
@@ -216,6 +220,7 @@ export function Navbar() {
           ))}
           <div className="flex gap-4 pt-2">
             <Link href="/developers" className="text-sm font-medium text-slate-700 dark:text-slate-300">Developers</Link>
+            <Link href="/store" className="text-sm font-medium text-slate-700 dark:text-slate-300">Store</Link>
             <Link href="/pricing" className="text-sm font-medium text-slate-700 dark:text-slate-300">Pricing</Link>
             <Link href="/login" className="text-sm font-medium text-slate-700 dark:text-slate-300">Log in</Link>
           </div>

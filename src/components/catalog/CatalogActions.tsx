@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { trackCheckout } from "@/lib/analytics";
+import { PurchaseConsent } from "@/components/PurchaseConsent";
 
 // Buy + gated-download actions for a catalog product. Buy → Stripe checkout (one-time); the
 // webhook records the entitlement, then Download → the signed-URL gate serves the full asset
@@ -12,6 +14,7 @@ export function CatalogActions({ slug, price }: { slug: string; price: number })
   const buy = async () => {
     setBusy("buy");
     setMsg(null);
+    trackCheckout({ slug, catalog: "sim" });
     try {
       const r = await fetch("/api/catalog/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ slug }) });
       const j = await r.json();
@@ -55,6 +58,7 @@ export function CatalogActions({ slug, price }: { slug: string; price: number })
         </button>
       </div>
       {msg && <p className="mt-2 text-xs text-slate-400">{msg}</p>}
+      <PurchaseConsent className="max-w-xl" />
     </div>
   );
 }

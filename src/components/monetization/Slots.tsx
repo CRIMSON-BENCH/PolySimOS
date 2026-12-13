@@ -4,6 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { useEntitlement, useHasPlan } from "@/lib/entitlements";
 import { useAuth } from "@/lib/auth";
+import { trackCheckout } from "@/lib/analytics";
+import { PurchaseConsent } from "@/components/PurchaseConsent";
 import {
   SOLVER_UNLOCK_PREFIX,
   MULTI_UNLOCK_PREFIX,
@@ -15,6 +17,7 @@ import {
 // Shared checkout initiator. `sku` is what /api/checkout resolves; `next` is
 // where to return after a successful purchase (the current page).
 async function startCheckout(sku: string, next: string, cycle?: "month" | "year", email?: string | null) {
+  trackCheckout({ slug: sku, cycle: cycle ?? null });
   const res = await fetch("/api/checkout", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -45,6 +48,7 @@ function CheckoutCTA({ sku, label, sublabel, next, cycle }: { sku: string; label
       </button>
       {sublabel && !err && <p className="mt-1.5 text-center text-xs text-slate-500">{sublabel}</p>}
       {err && <p className="mt-1.5 text-center text-xs text-amber-600 dark:text-amber-400">{err}</p>}
+      <PurchaseConsent className="text-center" />
     </div>
   );
 }

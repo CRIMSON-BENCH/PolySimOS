@@ -123,15 +123,22 @@ function validate(c) {
   return out;
 }
 
-async function callClaude(client, model, t) {
+async function callClaude(client, model, t, usage) {
   const maxRetries = 4;
   for (let attempt = 0; ; attempt++) {
     try {
       const res = await client.messages.create({
         model,
-        max_tokens: 1500,
+        // Headroom so richer topics' full JSON (intro + several sections + FAQ +
+        // governing) is never truncated mid-string; billed on actual output, not the cap.
+        max_tokens: 4096,
         messages: [{ role: "user", content: buildPrompt(t) }],
       });
+      if (res.usage) {
+        usage.input += res.usage.input_tokens || 0;
+        usage.output += res.usage.output_tokens || 0;
+        usage.calls += 1;
+      }
       const text = res.content.map((b) => (b.type === "text" ? b.text : "")).join("");
       return validate(extractJson(text));
     } catch (err) {
@@ -143,6 +150,13 @@ async function callClaude(client, model, t) {
     }
   }
 }
+
+// Approx list prices (USD per 1M tokens) for a rough spend estimate; actual billing may differ.
+const PRICES = {
+  "claude-sonnet-5-5": { in: 3, out: 15 },
+  "claude-opus-4-8": { in: 15, out: 75 },
+  "claude-haiku-5-5": { in: 1, out: 5 },
+};
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
@@ -171,13 +185,14 @@ async function main() {
 
   let done = 0;
   let failed = 0;
+  const usage = { input: 0, output: 0, calls: 0 };
   const queue = topics.slice();
   async function worker() {
     for (;;) {
       const t = queue.shift();
       if (!t) return;
       try {
-        const content = await callClaude(client, args.model, t);
+        const content = await callClaude(client, args.model, t, usage);
         store[t.slug] = content;
         writeStore(store); // incremental: progress survives a crash
         done++;
@@ -190,7 +205,14 @@ async function main() {
   }
   await Promise.all(Array.from({ length: Math.max(1, args.concurrency) }, worker));
 
+  const totalTok = usage.input + usage.output;
   console.log(`\n[sim-content] done: ${done} generated, ${failed} failed. Store: ${STORE_PATH}`);
+  console.log(`[sim-content] token spend: ${usage.input} in + ${usage.output} out = ${totalTok} tokens across ${usage.calls} API responses.`);
+  const price = PRICES[args.model];
+  if (price) {
+    const cost = (usage.input / 1e6) * price.in + (usage.output / 1e6) * price.out;
+    console.log(`[sim-content] estimated cost ≈ $${cost.toFixed(4)} (approx list price for ${args.model}; actual billing may differ).`);
+  }
   console.log("[sim-content] Spot-check a sample (playbook §9) before considering the cluster live.");
   if (failed) process.exitCode = 1;
 }

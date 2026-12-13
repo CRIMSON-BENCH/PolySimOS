@@ -1,27 +1,27 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/seo";
-import { DOMAINS, allDomainTopicPairs } from "@/lib/domains";
+import { DOMAINS } from "@/lib/domains";
 import { METHODS } from "@/lib/methods";
 import { INDUSTRIES } from "@/lib/industries";
-import { MATERIALS, materialPropertyPairs } from "@/lib/materials";
+import { MATERIALS } from "@/lib/materials";
 import { MODELS } from "@/lib/models";
 import { GLOSSARY } from "@/lib/glossary";
 import { PRODUCTS } from "@/lib/products";
 import { COMPARISONS } from "@/lib/comparisons";
 import { MIGRATION_SLUGS } from "@/lib/migrations";
-import { INSTITUTIONS, institutionDepartmentPairs, countrySlugs } from "@/lib/institutions";
+import { INSTITUTIONS, countrySlugs } from "@/lib/institutions";
 import { SIM_TOPICS } from "@/lib/simulate";
+import { hasSimContent } from "@/lib/simContent";
 import { ARTICLES } from "@/lib/blog";
 import { LISTINGS } from "@/lib/marketplace";
 import { COURSES } from "@/lib/courses";
 import { STANDARDS } from "@/lib/curriculum";
 import { SCHOOLS } from "@/lib/schools";
 import { AUDIENCES } from "@/lib/audiences";
-import { CATEGORIES, CONSTANTS, allPairs } from "@/lib/units";
+import { CATEGORIES, CONSTANTS } from "@/lib/units";
 import { SIMS } from "@/app/studio/page";
 import { MULTIS } from "@/lib/multi";
-import { USECASES, FEATURED } from "@/lib/usecases";
-import { AUDIENCES as UC_AUDIENCES } from "@/lib/audiences";
+import { USECASES } from "@/lib/usecases";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date("2026-08-16");
@@ -29,7 +29,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ({ url: `${SITE_URL}${path}`, lastModified: now, changeFrequency, priority });
 
   const staticPages = [
-    u("/", 1.0), u("/studio", 0.9), u("/pricing", 0.8), u("/domains", 0.8), u("/methods", 0.7),
+    u("/", 1.0), u("/studio", 0.9), u("/store", 0.8), u("/pricing", 0.8), u("/domains", 0.8), u("/methods", 0.7),
     u("/for", 0.7), u("/materials", 0.7), u("/models", 0.7), u("/glossary", 0.7), u("/tools", 0.8),
     u("/compare", 0.7), u("/migrate", 0.7), u("/education", 0.7), u("/simulate", 0.7), u("/blog", 0.7),
     u("/courses", 0.7), u("/curriculum", 0.7), u("/schools", 0.7), u("/alternatives", 0.7), u("/matlab-alternative", 0.9), u("/making", 0.9), u("/convert", 0.7), u("/constants", 0.7),
@@ -39,7 +39,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...countrySlugs().map((c) => u(`/education/country/${c.slug}`, 0.6)),
     u("/templates", 0.6), u("/about", 0.5), u("/for-business", 0.6), u("/custom-solvers", 0.8), u("/developers", 0.6), u("/multi", 0.9), u("/use-cases", 0.9),
     u("/developers/sdk", 0.4), u("/developers/webhooks", 0.4), u("/login", 0.3), u("/signup", 0.4),
-    u("/terms", 0.3), u("/privacy", 0.3), u("/refund", 0.3), u("/acceptable-use", 0.3),
+    u("/terms", 0.3), u("/license", 0.3), u("/privacy", 0.3), u("/refund", 0.3), u("/acceptable-use", 0.3),
     u("/security", 0.3), u("/cookies", 0.3), u("/dpa", 0.3),
     u("/studio/graph", 0.9), u("/studio/particles", 0.8), u("/studio/fluid", 0.8), u("/studio/dynamics", 0.8), u("/studio/fields", 0.8), u("/studio/cas", 0.8), u("/studio/surrogate", 0.8),
     u("/studio/3d", 0.8), u("/studio/fea", 0.8), u("/studio/electromagnetics", 0.8), u("/studio/molecular-dynamics", 0.8), u("/studio/mesh", 0.8), u("/studio/vector-field", 0.8), u("/studio/optimize", 0.8), u("/studio/notebook", 0.8),
@@ -86,34 +86,27 @@ export default function sitemap(): MetadataRoute.Sitemap {
     // Every studio solver, derived from the registry so the sitemap is never stale.
     ...SIMS.map((s) => u(`/studio/${s.slug}`, 0.7)),
     ...DOMAINS.map((d) => u(`/domains/${d.slug}`, 0.7)),
-    ...allDomainTopicPairs().map((p) => u(`/domains/${p.domain}/${p.topic}`)),
     ...METHODS.map((m) => u(`/methods/${m.slug}`)),
-    ...METHODS.filter((m) => !/^(explicit|implicit|2d|3d|transient|steady-state|gpu-accelerated) /i.test(m.name))
-      .flatMap((m) => INDUSTRIES.map((ind) => u(`/methods/${m.slug}/${ind.slug}`, 0.5))),
     ...INDUSTRIES.map((i) => u(`/for/${i.slug}`, 0.6)),
     ...MATERIALS.map((m) => u(`/materials/${m.slug}`)),
-    ...materialPropertyPairs().map((p) => u(`/materials/${p.material}/${p.property}`, 0.5)),
     ...MODELS.map((m) => u(`/models/${m.slug}`, 0.7)),
     ...GLOSSARY.map((t) => u(`/glossary/${t.slug}`)),
     ...PRODUCTS.map((p) => u(`/tools/${p.slug}`, 0.7)),
     ...COMPARISONS.map((c) => u(`/compare/${c.slug}`, 0.6)),
     ...MIGRATION_SLUGS.map((s) => u(`/migrate/${s}`, 0.6)),
     ...INSTITUTIONS.map((i) => u(`/education/${i.slug}`, 0.5)),
-    ...institutionDepartmentPairs().map((p) => u(`/education/${p.institution}/${p.department}`, 0.4)),
     ...COURSES.map((c) => u(`/courses/${c.slug}`, 0.6)),
     ...STANDARDS.map((s) => u(`/curriculum/${s.slug}`, 0.6)),
     ...SCHOOLS.map((s) => u(`/schools/${s.slug}`, 0.5)),
     ...COMPARISONS.map((c) => u(`/alternatives/${c.slug}`, 0.6)),
-    ...AUDIENCES.flatMap((a) => SIM_TOPICS.map((t) => u(`/guides/${a.slug}/${t.slug}`, 0.4))),
-    ...allPairs().map((p) => u(`/convert/${p.category}/${p.pair}`, 0.4)),
-    ...SIM_TOPICS.map((t) => u(`/simulate/${t.slug}`, 0.6)),
-    ...SIM_TOPICS.flatMap((t) => INDUSTRIES.slice(0, 12).map((ind) => u(`/simulate/${t.slug}/${ind.slug}`, 0.5))),
+    // Only list simulate topics that carry generated §5 content (mirror the page's
+    // noindex gate); drop simulate/[topic]/[industry] entirely — those stay noindexed.
+    ...SIM_TOPICS.filter((t) => hasSimContent(t.slug)).map((t) => u(`/simulate/${t.slug}`, 0.6)),
     ...ARTICLES.map((a) => u(`/blog/${a.slug}`, 0.6)),
     ...LISTINGS.map((l) => u(`/marketplace/${l.slug}`, 0.5)),
     ...MULTIS.map((m) => u(`/multi/${m.s}`, 0.7)),
     ...["gyroscope", "coupled-oscillators", "driven-resonance", "gear-train", "rolling-motion", "rocket-equation", "collision-lab", "moment-of-inertia", "pipe-flow", "pump-curve", "open-channel", "heat-exchanger", "compressible-nozzle", "bernoulli", "fin-cooling", "pitot-tube", "timer-555", "logic-gates", "binary-adder", "bjt-amplifier", "active-filter", "buck-converter", "antenna-pattern", "motor-torque-speed", "titration-curve", "reaction-equilibrium", "nernst-cell", "arrhenius-rate", "solubility", "van-der-waals", "buffer-solution", "electrolysis", "pharmacokinetics", "michaelis-menten", "windkessel", "cardiac-action-potential", "mutation-selection", "phylo-distance", "tumor-growth", "oxygen-dissociation", "bond-duration", "options-greeks", "binomial-option", "capm-beta", "dcf-valuation", "kelly-criterion", "monte-carlo-retirement", "dividend-discount", "pid-tuner", "root-locus", "step-response", "bode-nyquist", "state-space", "lead-lag", "feedback-loop", "second-order-response", "fir-filter", "dft-analysis", "window-functions", "quantization-noise", "am-fm-modulation", "matched-filter", "sampling-theorem", "pole-zero", "perceptron", "kmeans-cluster", "decision-tree", "knn-classifier", "logistic-regression", "svm-margin", "naive-bayes", "q-learning"].map((s) => u(`/studio/${s}`, 0.8)),
     ...USECASES.map((uc) => u(`/use-cases/${uc.slug}`, 0.6)),
-    ...FEATURED.flatMap((uc) => UC_AUDIENCES.map((a) => u(`/use-cases/${uc.slug}/for/${a.slug}`, 0.4))),
   ];
 
   // Dedupe by URL (curated studio entries above may repeat a registry-derived one;

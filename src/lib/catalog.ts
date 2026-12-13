@@ -83,7 +83,8 @@ function build(base: CatalogBase): CatalogItem {
 }
 
 // A representative seed set — real pages now, and the SSG examples. The rest resolve from the
-// live catalog by slug (same shape) once the product_files columns are confirmed.
+// live catalog by sku_id — the product_files primary key (same shape). Override the
+// lookup column with PRODUCT_FILES_KEY_COLUMN if a deployment keys pages differently.
 const SEEDS: CatalogBase[] = [
   { slug: "laminar-pipe-flow", title: "Laminar pipe flow", family: "tmpl", domain: "CFD", price: 7 },
   { slug: "cantilever-beam-fea", title: "Cantilever beam FEA", family: "tmpl", domain: "FEA", price: 7 },
@@ -109,7 +110,7 @@ export async function getCatalogItem(slug: string): Promise<CatalogItem | null> 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/$/, "");
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim().replace(/^["']|["']$/g, "");
   const table = process.env.PRODUCT_FILES_TABLE || "product_files";
-  const col = process.env.PRODUCT_FILES_KEY_COLUMN || "slug";
+  const col = process.env.PRODUCT_FILES_KEY_COLUMN || "sku_id";
   if (!url || !key) return null;
   try {
     const res = await fetch(`${url}/rest/v1/${encodeURIComponent(table)}?select=*&${encodeURIComponent(col)}=eq.${encodeURIComponent(slug)}&limit=1`, {

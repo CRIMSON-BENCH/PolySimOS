@@ -20,6 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ audience:
     title: `${t.name} for ${a.name} — Simulate It in Your Browser`,
     description: `A ${a.name.toLowerCase()}' guide to ${t.name.toLowerCase()}: ${t.summary} Run it free in your browser.`,
     alternates: { canonical: `/guides/${a.slug}/${t.slug}` },
+    robots: { index: false, follow: true },
   };
 }
 
