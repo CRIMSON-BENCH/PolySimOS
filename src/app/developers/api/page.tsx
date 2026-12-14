@@ -104,6 +104,35 @@ plot(d.xs, d.ys); grid on`}</Code>
   }
 }`}</Code>
         <p className="mt-2 text-sm text-slate-400">Then ask Claude to run a simulation; it calls the <code className="text-cyan-300">simulate</code> tool.</p>
+        <p className="mt-3 text-sm text-slate-400">
+          Or add the <strong className="text-slate-200">hosted</strong> MCP server as a Claude connector — no local process:
+        </p>
+        <Code>{`{ "mcpServers": { "polysim": {
+  "transport": "streamable-http",
+  "url": "https://www.polysimos.com/api/mcp",
+  "headers": { "Authorization": "Bearer sk_your_key" }
+} } }`}</Code>
+        <p className="mt-2 text-sm text-slate-400">
+          The hosted server exposes <code className="text-cyan-300">simulate</code>, <code className="text-cyan-300">catalog_search</code>, and <code className="text-cyan-300">catalog_get</code> — in parity with the REST API.
+        </p>
+
+        <h2 className="mb-2 mt-8 text-xl font-semibold text-white">Catalog API</h2>
+        <p className="text-sm text-slate-400">
+          Search the simulation catalog (templates · course problem sets · parameter-sweep packs) and resolve items — keyed, metered, and rate-limited like <code className="text-cyan-300">/simulate</code>.
+        </p>
+        <Code>{`# search
+curl "https://www.polysimos.com/api/v1/catalog?q=heat&domain=thermal&limit=10" \\
+  -H "Authorization: Bearer sk_your_key"
+# resolve one item
+curl https://www.polysimos.com/api/v1/catalog/heat-sink-thermal \\
+  -H "Authorization: Bearer sk_your_key"`}</Code>
+
+        <h2 className="mb-2 mt-8 text-xl font-semibold text-white">Spec &amp; discovery</h2>
+        <p className="text-sm text-slate-400">
+          OpenAPI 3.1: <code className="rounded bg-white/5 px-1.5 py-0.5 font-mono text-cyan-300">GET /api/v1/openapi.json</code> ·
+          API index: <code className="rounded bg-white/5 px-1.5 py-0.5 font-mono text-cyan-300">GET /api/v1</code> ·
+          connector manifest: <code className="rounded bg-white/5 px-1.5 py-0.5 font-mono text-cyan-300">GET /.well-known/ai-plugin.json</code>.
+        </p>
 
         <h2 className="mb-3 mt-8 text-xl font-semibold text-white">Pricing</h2>
         <div className="grid gap-3 sm:grid-cols-3">

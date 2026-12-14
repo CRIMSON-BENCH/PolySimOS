@@ -136,3 +136,92 @@ export async function getCatalogItem(slug: string): Promise<CatalogItem | null> 
     return null;
   }
 }
+
+/** A compact catalog hit for the public search API / MCP (not the full §3.7 page structure). */
+export interface CatalogSearchResult {
+  slug: string;
+  title: string;
+  family: CatalogFamily;
+  domain: string;
+  price: number;
+  summary: string;
+}
+
+export interface CatalogSearchParams {
+  q?: string;
+  domain?: string;
+  family?: CatalogFamily;
+  limit?: number;
+}
+
+function toResult(it: CatalogItem): CatalogSearchResult {
+  return { slug: it.slug, title: it.title, family: it.family, domain: it.domain, price: it.price, summary: it.summary };
+}
+
+/**
+ * Search the live catalog (Supabase `product_files`) + the seed set. Deterministic and defensive:
+ * the seeds always match (so the API works with no DB), and any DB/schema error degrades to seeds
+ * rather than throwing. Column names are env-overridable to match a deployment's schema.
+ */
+export async function searchCatalog(opts: CatalogSearchParams = {}): Promise<CatalogSearchResult[]> {
+  const limit = Math.min(50, Math.max(1, Math.trunc(opts.limit ?? 20)));
+  const q = opts.q?.trim().toLowerCase();
+  const domain = opts.domain?.trim().toLowerCase();
+
+  const seedHits = catalogSeedItems()
+    .filter(
+      (it) =>
+        (!q || `${it.title} ${it.domain}`.toLowerCase().includes(q)) &&
+        (!domain || it.domain.toLowerCase() === domain) &&
+        (!opts.family || it.family === opts.family),
+    )
+    .map(toResult);
+
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/$/, "");
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim().replace(/^["']|["']$/g, "");
+  if (!url || !key) return seedHits.slice(0, limit);
+
+  const table = process.env.PRODUCT_FILES_TABLE || "product_files";
+  const col = process.env.PRODUCT_FILES_KEY_COLUMN || "sku_id";
+  const titleCol = process.env.PRODUCT_FILES_TITLE_COLUMN || "title";
+  const domainCol = process.env.PRODUCT_FILES_DOMAIN_COLUMN || "domain";
+  const familyCol = process.env.PRODUCT_FILES_FAMILY_COLUMN || "family";
+
+  try {
+    const params = new URLSearchParams();
+    params.set("select", "*");
+    if (q) params.set(titleCol, `ilike.*${opts.q!.trim()}*`);
+    if (opts.domain) params.set(domainCol, `eq.${opts.domain.trim()}`);
+    if (opts.family) params.set(familyCol, `eq.${opts.family}`);
+    params.set("limit", String(limit));
+    const res = await fetch(`${url}/rest/v1/${encodeURIComponent(table)}?${params.toString()}`, {
+      headers: { apikey: key, Authorization: `Bearer ${key}` },
+      cache: "no-store",
+    });
+    if (!res.ok) return seedHits.slice(0, limit);
+    const rows = (await res.json()) as Record<string, unknown>[];
+    const dbHits: CatalogSearchResult[] = rows.map((row) => {
+      const s = (k: string) => (typeof row[k] === "string" ? (row[k] as string) : undefined);
+      const n = (k: string) => (typeof row[k] === "number" ? (row[k] as number) : undefined);
+      const slug = s(col) ?? s("sku_id") ?? s("slug") ?? "";
+      const famRaw = s("family") ?? "tmpl";
+      const family: CatalogFamily = famRaw === "crse" || famRaw === "swep" ? famRaw : "tmpl";
+      const title = s("title") ?? s("name") ?? slug;
+      const dom = s("domain") ?? s("category") ?? "simulation";
+      const price = n("price") ?? (family === "swep" ? 12 : family === "crse" ? 9 : 7);
+      return { slug, title, family, domain: dom, price, summary: `${FAMILY_LABEL[family]}: "${title}" for ${dom}.` };
+    });
+
+    const seen = new Set<string>();
+    const merged: CatalogSearchResult[] = [];
+    for (const r of [...seedHits, ...dbHits]) {
+      if (r.slug && !seen.has(r.slug)) {
+        seen.add(r.slug);
+        merged.push(r);
+      }
+    }
+    return merged.slice(0, limit);
+  } catch {
+    return seedHits.slice(0, limit);
+  }
+}

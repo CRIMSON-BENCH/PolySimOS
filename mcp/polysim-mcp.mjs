@@ -11,6 +11,8 @@
 import readline from "node:readline";
 
 const API_URL = process.env.POLYSIM_API_URL || "https://www.polysimos.com/api/v1/simulate";
+// Base of the v1 REST surface, derived from the simulate URL (or set POLYSIM_API_BASE directly).
+const API_BASE = process.env.POLYSIM_API_BASE || API_URL.replace(/\/simulate\/?$/, "") || "https://www.polysimos.com/api/v1";
 const API_KEY = process.env.POLYSIM_API_KEY || "";
 
 const TOOLS = [
@@ -32,6 +34,30 @@ const TOOLS = [
       required: ["op"],
     },
   },
+  {
+    name: "catalog_search",
+    description:
+      "Search the PolySim catalog (simulation templates, course problem sets, parameter-sweep packs) " +
+      "by free text, domain (CFD/FEA/thermal/circuits/…), and family (tmpl/crse/swep).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        q: { type: "string", description: "Free-text query." },
+        domain: { type: "string", description: "Filter by domain, e.g. 'CFD'." },
+        family: { type: "string", enum: ["tmpl", "crse", "swep"] },
+        limit: { type: "number", description: "Max results, 1–50 (default 20)." },
+      },
+    },
+  },
+  {
+    name: "catalog_get",
+    description: "Resolve one PolySim catalog item by slug — returns its full structure (who it's for, what's inside, outcomes, FAQ, price).",
+    inputSchema: {
+      type: "object",
+      properties: { slug: { type: "string", description: "The catalog item slug." } },
+      required: ["slug"],
+    },
+  },
 ];
 
 function send(msg) {
@@ -49,6 +75,32 @@ async function callApi(op, params) {
   const text = await res.text();
   if (!res.ok) throw new Error(`PolySim API ${res.status}: ${text.slice(0, 400)}`);
   return text;
+}
+
+async function getApi(path) {
+  const res = await fetch(`${API_BASE}${path}`, {
+    headers: { authorization: `Bearer ${API_KEY}` },
+  });
+  const text = await res.text();
+  if (!res.ok) throw new Error(`PolySim API ${res.status}: ${text.slice(0, 400)}`);
+  return text;
+}
+
+async function runTool(name, args) {
+  if (name === "simulate") return callApi(args.op, args.params);
+  if (name === "catalog_search") {
+    const qs = new URLSearchParams();
+    for (const k of ["q", "domain", "family", "limit"]) {
+      if (args[k] !== undefined && args[k] !== null && args[k] !== "") qs.set(k, String(args[k]));
+    }
+    const q = qs.toString();
+    return getApi(`/catalog${q ? `?${q}` : ""}`);
+  }
+  if (name === "catalog_get") {
+    if (!args.slug) throw new Error("`slug` is required.");
+    return getApi(`/catalog/${encodeURIComponent(String(args.slug))}`);
+  }
+  throw new Error(`Unknown tool: ${name}`);
 }
 
 const rl = readline.createInterface({ input: process.stdin });
@@ -72,10 +124,10 @@ rl.on("line", async (raw) => {
     if (method === "tools/call") {
       const name = params?.name;
       const args = params?.arguments || {};
-      if (name !== "simulate") return err(id, -32602, `Unknown tool: ${name}`);
+      if (!TOOLS.some((t) => t.name === name)) return err(id, -32602, `Unknown tool: ${name}`);
       if (!API_KEY) return ok(id, { content: [{ type: "text", text: "POLYSIM_API_KEY is not set in this MCP server's env." }], isError: true });
       try {
-        const data = await callApi(args.op, args.params);
+        const data = await runTool(name, args);
         return ok(id, { content: [{ type: "text", text: data }] });
       } catch (e) {
         return ok(id, { content: [{ type: "text", text: String(e?.message || e) }], isError: true });
