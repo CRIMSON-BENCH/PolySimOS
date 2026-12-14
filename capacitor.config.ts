@@ -15,9 +15,18 @@ const config: CapacitorConfig = {
       "*.supabase.co",
     ],
   },
+  // StatusBar overlays the WebView so the web layer owns the top inset; the
+  // transparent bar + DARK content keep the status strip on-brand over the dark
+  // site. CB universal mobile safe-area standard — see mobile-safe-area-standard.md.
+  plugins: {
+    StatusBar: { overlaysWebView: true, style: "DARK", backgroundColor: "#00000000" },
+  },
   ios: {
     backgroundColor: "#020617",
-    contentInset: "always",
+    // contentInset "never": the web content owns the iOS safe-area insets (status
+    // bar / Dynamic Island / home indicator), not the WebView — single source of
+    // truth for the env(safe-area-inset-*) CSS in globals.css.
+    contentInset: "never",
     // Tag the WebView user-agent so the site can detect it's running inside the
     // iOS app and switch to free-companion mode (hides all purchase/pricing UI
     // for App Store Guideline 3.1.1). See src/app/layout.tsx + globals.css.

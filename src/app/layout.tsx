@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
@@ -46,6 +46,14 @@ export const metadata: Metadata = {
   },
 };
 
+// viewport-fit:cover lets env(safe-area-inset-*) resolve to real values inside the
+// edge-to-edge iOS WebView — required by the CB universal mobile safe-area standard.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
+
 const SITE = "https://www.polysimos.com";
 const JSON_LD = [
   organizationLd({ name: "PolySim OS", url: SITE, logo: `${SITE}/icon.png` }),
@@ -77,7 +85,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         />
         <AuthProvider>
           <ChromeGate><Navbar /></ChromeGate>
-          <main className="min-h-screen">{children}</main>
+          <main data-app-shell className="min-h-screen">{children}</main>
           <ChromeGate><Footer /></ChromeGate>
           <ChromeGate><ChatWidget /></ChromeGate>
         </AuthProvider>
