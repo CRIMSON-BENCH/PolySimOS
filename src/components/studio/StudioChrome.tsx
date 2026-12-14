@@ -95,7 +95,7 @@ export function StudioChrome({
       </div>
       <div className="grid gap-0 lg:grid-cols-[1fr_18rem]">
         <div ref={stageRef} className="grid-bg relative min-h-[360px] overflow-hidden bg-slate-950 p-3">{children}</div>
-        <div className="border-t border-slate-200 p-4 lg:border-l lg:border-t-0 dark:border-slate-800">
+        <div data-studio-controls className="border-t border-slate-200 p-4 lg:border-l lg:border-t-0 dark:border-slate-800">
           <p className="mb-3 text-xs font-bold uppercase tracking-wide text-slate-400">Controls</p>
           {controls}
           {inspector && (

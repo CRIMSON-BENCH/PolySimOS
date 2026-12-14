@@ -95,3 +95,76 @@ html[data-app="ios"] a[href^="/pricing#"] { display: none !important; }
 /* Content shown ONLY inside the iOS app (e.g. the free-in-app notice). */
 .only-in-app { display: none; }
 html[data-app="ios"] .only-in-app { display: block; }
+
+/* ------------------------------------------------------------------ */
+/* CB UNIVERSAL MOBILE SAFE-AREA STANDARD                              */
+/* (all 7 Capacitor iOS shells — spec: mobile-safe-area-standard.md)   */
+/*                                                                     */
+/* env(safe-area-inset-*) is 0 in ordinary browsers, so every rule     */
+/* below is a no-op off-device and only bites inside the edge-to-edge  */
+/* iOS WebView (ios.contentInset:"never" + viewport-fit:cover). The    */
+/* canonical home for this block is the @crimson-bench/core shared      */
+/* layer; it lives here verbatim until that package ships a CSS export, */
+/* so it can be lifted into cb-core and the other 6 apps unchanged.     */
+/* ------------------------------------------------------------------ */
+:root {
+  --sat: env(safe-area-inset-top);
+  --sab: env(safe-area-inset-bottom);
+  --sal: env(safe-area-inset-left);
+  --sar: env(safe-area-inset-right);
+}
+
+/* Dynamic viewport height so the URL-bar-less WebView never clips. */
+html,
+body {
+  min-height: 100dvh;
+}
+
+/* Sticky/fixed top nav: push its content below the status bar / Dynamic Island.
+   PolySim hook: the global <header data-app-shell> (Navbar). */
+.app-header,
+header[data-app-shell] {
+  padding-top: var(--sat);
+}
+
+/* App-shell body: respect the notch in landscape (0 in portrait/desktop).
+   PolySim hook: the root <main data-app-shell>. */
+.app-shell,
+main[data-app-shell] {
+  padding-left: var(--sal);
+  padding-right: var(--sar);
+}
+
+/* Anything pinned to the bottom (toolbars, the AI-copilot FAB): clear the home
+   indicator. PolySim hook: the ChatWidget launcher <button data-floating-bottom>
+   (base offset 1.25rem = Tailwind bottom-5). */
+.app-bottom-bar,
+.fab,
+[data-floating-bottom] {
+  bottom: calc(var(--base-bottom, 1.25rem) + var(--sab));
+}
+
+/* Dense Studio control panels — phone-width density pass (<=430px).
+   Hook: the StudioChrome controls column <div data-studio-controls>, so both the
+   shared Slider and any per-studio range/number controls stay usable at phone
+   width without horizontal overflow. */
+@media (max-width: 430px) {
+  [data-studio-controls] {
+    padding-left: calc(1rem + var(--sal));
+    padding-right: calc(1rem + var(--sar));
+  }
+  /* Label + number-field header row wraps instead of overflowing. */
+  [data-studio-controls] label > div {
+    flex-wrap: wrap;
+  }
+  /* Number fields never push past their row. */
+  [data-studio-controls] input[type="number"] {
+    max-width: 5rem;
+    min-width: 0;
+  }
+  /* Full-width range sliders with a comfortable (>=44px) touch target. */
+  [data-studio-controls] input[type="range"] {
+    width: 100%;
+    min-height: 44px;
+  }
+}
