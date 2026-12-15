@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { PageShell, H2 } from "@/components/PageShell";
 import { PricingTiers } from "@/components/PricingTiers";
 import { SpecializedPackages } from "@/components/SpecializedPackages";
+import { MobileTokenStorePoly } from "@/components/MobileTokenStorePoly";
 import { faqLd } from "@/lib/seo";
 
 export const metadata: Metadata = {
@@ -27,11 +28,11 @@ export default function PricingPage() {
       title="Simple, transparent pricing"
       lede="Local rendering is free forever. Scale to the cloud only when reality gets heavy — no quotes, no sales calls."
     >
-      {/* iOS free-companion notice — shown ONLY inside the app (see globals.css). */}
-      <div className="only-in-app rounded-2xl border border-cyan-300/40 bg-cyan-500/10 p-6 text-center">
-        <p className="text-lg font-bold text-slate-900 dark:text-slate-100">Everything in the app is free.</p>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">All 390+ simulators run at no cost, with no account required. Enjoy exploring.</p>
-      </div>
+      {/* Capacitor iOS: real in-app token & subscription purchases (StoreKit 2 →
+          shared wallet, same ledger as Stripe). Renders only inside the iOS shell;
+          on web + Android it renders nothing (fallback=null) and those platforms use
+          the <PricingTiers /> Stripe flow below, so they stay unchanged. */}
+      <MobileTokenStorePoly />
 
       <div data-hide-in-app>
       <div className="mt-8"><PricingTiers /></div>
