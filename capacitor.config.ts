@@ -20,6 +20,11 @@ const config: CapacitorConfig = {
   // site. CB universal mobile safe-area standard — see mobile-safe-area-standard.md.
   plugins: {
     StatusBar: { overlaysWebView: true, style: "DARK", backgroundColor: "#00000000" },
+    // Keep the native splash up until <MobileSplashGate> hides it from the web layer
+    // — removes the launch white-flash (mobile-polish-kit-handover.md).
+    SplashScreen: { launchAutoHide: false, backgroundColor: "#020617" },
+    // Show push banners while the app is foregrounded (cb-core mobile-push).
+    PushNotifications: { presentationOptions: ["badge", "sound", "alert"] },
   },
   ios: {
     backgroundColor: "#020617",

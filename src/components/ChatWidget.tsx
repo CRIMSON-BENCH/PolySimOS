@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { AiDisclaimer } from "@/components/AiDisclaimer";
+import { useHaptics } from "@crimson-bench/core/mobile-ui";
 
 type Msg = { role: "user" | "bot"; text: string };
 
@@ -12,6 +13,7 @@ export function ChatWidget() {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const h = useHaptics(); // light tap on the FAB; no-op on web / non-haptic devices
 
   useEffect(() => { scrollRef.current?.scrollTo(0, scrollRef.current.scrollHeight); }, [msgs, open]);
 
@@ -31,7 +33,7 @@ export function ChatWidget() {
   return (
     <>
       <button
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => { h.light(); setOpen((v) => !v); }}
         data-floating-bottom
         className="fixed bottom-5 right-5 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-cyan-600 text-2xl text-white shadow-lg transition hover:bg-cyan-700"
         aria-label="Open help assistant"

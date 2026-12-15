@@ -4,6 +4,7 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { ChromeGate } from "@/components/ChromeGate";
 import { ChatWidget } from "@/components/ChatWidget";
+import { MobileShell } from "@/components/MobileShell";
 import { ConversionTracker } from "@/components/ConversionTracker";
 import { AuthProvider } from "@/lib/auth";
 import { ClerkProvider } from "@clerk/nextjs";
@@ -84,10 +85,12 @@ function Shell({ children }: { children: React.ReactNode }) {
           }}
         />
         <AuthProvider>
-          <ChromeGate><Navbar /></ChromeGate>
-          <main data-app-shell className="min-h-screen">{children}</main>
-          <ChromeGate><Footer /></ChromeGate>
-          <ChromeGate><ChatWidget /></ChromeGate>
+          <MobileShell enablePush={clerkConfigured}>
+            <ChromeGate><Navbar /></ChromeGate>
+            <main data-app-shell className="min-h-screen">{children}</main>
+            <ChromeGate><Footer /></ChromeGate>
+            <ChromeGate><ChatWidget /></ChromeGate>
+          </MobileShell>
         </AuthProvider>
         <Analytics />
         <SpeedInsights />
