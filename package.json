@@ -24,6 +24,9 @@
     "@clerk/nextjs": "^7.7.6",
     "@clerk/themes": "^2.4.57",
     "@crimson-bench/core": "^0.6.0",
+    "@react-three/drei": "^10.0.0",
+    "@react-three/fiber": "^9.1.0",
+    "@react-three/xr": "^6.6.32",
     "@stripe/stripe-js": "^5.3.0",
     "@supabase/supabase-js": "^2.112.3",
     "@types/katex": "^0.16.8",
@@ -37,13 +40,15 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "stripe": "^22.0.0",
-    "svix": "^1.99.1"
+    "svix": "^1.99.1",
+    "three": "^0.171.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.0.0",
     "@types/node": "^22.10.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@types/three": "^0.171.0",
     "eslint": "^9.0.0",
     "eslint-config-next": "^15.1.0",
     "tailwindcss": "^4.0.0",

@@ -6,6 +6,18 @@ import type { NextConfig } from "next";
 // routes (src/lib/botid.ts). The ~30K public SEO pages stay crawlable — only paid asset
 // bytes are gated (src/app/api/download + /api/blob).
 const nextConfig: NextConfig = {
+  // The 3D viz engine (src/lib/viz3d, src/components/viz/Scene3D) ships as ESM from
+  // three + react-three-fiber/drei, and the WebXR mode adds @react-three/xr (+ its
+  // @pmndrs ESM deps and meshline); transpile them all so Next bundles them cleanly.
+  transpilePackages: [
+    "three",
+    "@react-three/fiber",
+    "@react-three/drei",
+    "@react-three/xr",
+    "@pmndrs/xr",
+    "@pmndrs/pointer-events",
+    "meshline",
+  ],
   images: {
     unoptimized: true,
   },
