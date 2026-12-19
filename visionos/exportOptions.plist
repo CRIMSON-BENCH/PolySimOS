@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- visionOS App Store export options for `xcodebuild -exportArchive`.
+     destination=export writes a signed .ipa locally (the owner uploads via Transporter /
+     Organizer) — it does NOT upload, per the mother's "do not submit". teamID is the
+     owner's Apple Developer team (same as the iOS app). See visionos/APP-STORE.md. -->
+<plist version="1.0"><dict>
+	<key>method</key><string>app-store-connect</string>
+	<key>teamID</key><string>JU96628V6R</string>
+	<key>signingStyle</key><string>automatic</string>
+	<key>destination</key><string>export</string>
+	<key>uploadSymbols</key><true/>
+	<key>manageAppVersionAndBuildNumber</key><false/>
+</dict></plist>
