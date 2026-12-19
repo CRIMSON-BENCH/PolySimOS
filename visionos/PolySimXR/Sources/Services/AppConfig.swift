@@ -18,9 +18,12 @@ struct AppConfig {
             if let v = info[key] as? String, !v.isEmpty { return v }
             return def
         }
-        siteURL = URL(string: string("PolySimSiteURL", default: "https://polysimos.com"))!
-        walletURL = URL(string: string("PolySimWalletURL", default: "https://polysimos.com/api/wallet"))!
-        catalogURL = URL(string: string("PolySimCatalogURL", default: "https://polysimos.com/studio"))!
+        // Canonical host is www: the apex 308-redirects to www, and URLSession strips the
+        // Authorization: Bearer header across that cross-host redirect (which would break the
+        // signed-in wallet read). Point straight at www so the Bearer token survives.
+        siteURL = URL(string: string("PolySimSiteURL", default: "https://www.polysimos.com"))!
+        walletURL = URL(string: string("PolySimWalletURL", default: "https://www.polysimos.com/api/wallet"))!
+        catalogURL = URL(string: string("PolySimCatalogURL", default: "https://www.polysimos.com/studio"))!
         clerkPublishableKey = string("ClerkPublishableKey", default: "")
         clerkFrontendAPI = URL(string: string("ClerkFrontendAPI", default: "https://clerk.polysimos.com"))!
     }

@@ -33,16 +33,21 @@
 	<dict/>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
-	<!-- PolySim OS native configuration. The mother/owner fills these for live wiring;
-	     the app runs fully (signed-out) when CLERKPublishableKey is empty. -->
+	<!-- PolySim OS native configuration. ClerkPublishableKey below is the PUBLIC
+	     clerk.polysimos.com publishable key (safe to ship in a client, exactly as the
+	     web app does). Hosts use the canonical www. host on purpose: the apex
+	     (polysimos.com) 308-redirects to www, and URLSession strips the
+	     Authorization: Bearer header across that cross-host redirect — which would
+	     silently break the signed-in wallet read. The app still runs fully signed-out
+	     (sims free + on-device) if ClerkPublishableKey is cleared. -->
 	<key>PolySimSiteURL</key>
-	<string>https://polysimos.com</string>
+	<string>https://www.polysimos.com</string>
 	<key>PolySimWalletURL</key>
-	<string>https://polysimos.com/api/wallet</string>
+	<string>https://www.polysimos.com/api/wallet</string>
 	<key>PolySimCatalogURL</key>
-	<string>https://polysimos.com/studio</string>
+	<string>https://www.polysimos.com/studio</string>
 	<key>ClerkPublishableKey</key>
-	<string></string>
+	<string>pk_live_Y2xlcmsucG9seXNpbW9zLmNvbSQ=</string>
 	<key>ClerkFrontendAPI</key>
 	<string>https://clerk.polysimos.com</string>
 	<key>NSAppTransportSecurity</key>

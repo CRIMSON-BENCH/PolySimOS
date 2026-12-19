@@ -9,9 +9,14 @@ struct WebView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
-        config.applicationNameForUserAgent = "PolySimVisionOS"
+        // Append both tokens to the real WebKit UA (not a terse custom override): the live
+        // site's free-companion gate keys on /PolySimiOS/ — it sets data-app="ios", which
+        // hides every pricing / Stripe / upgrade control (App Store Guideline 3.1.1). Without
+        // the PolySimiOS token the embedded studio would show purchase UI inside the app and
+        // risk a 3.1.1 rejection. PolySimVisionOS is kept as a distinct marker so the site can
+        // tailor the spatial studio later (see visionos/APP-STORE.md).
+        config.applicationNameForUserAgent = "PolySimiOS PolySimVisionOS"
         let webView = WKWebView(frame: .zero, configuration: config)
-        webView.customUserAgent = "Mozilla/5.0 PolySimVisionOS"
         webView.load(URLRequest(url: url))
         return webView
     }
