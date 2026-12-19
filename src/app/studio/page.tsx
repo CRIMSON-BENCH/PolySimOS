@@ -16,6 +16,7 @@ export const metadata: Metadata = {
 
 export const SIMS = [
   { slug: "graph", name: "Visual Node Graph", desc: "Wire blocks into a live dataflow — the real editor. Symbolic calculus built in.", tag: "Flagship" },
+  { slug: "field-3d", name: "3D Vector Field Lab", desc: "GPU streamlines in true 3D: thousands of tracer particles advected through a live vector field. Orbit, zoom, explore.", tag: "Flagship" },
   { slug: "particles", name: "Particle / N-Body", desc: "Gravity, orbits, and impulse collisions with a real symplectic integrator.", tag: "Physics" },
   { slug: "fluid", name: "2D Fluid (CFD)", desc: "Interactive incompressible Navier–Stokes via Stam's stable-fluids method.", tag: "Engineering" },
   { slug: "dynamics", name: "Dynamical Systems", desc: "Lorenz, SIR epidemics, pendulums, predator–prey, and reaction–diffusion.", tag: "Math / Bio" },

@@ -27,6 +27,7 @@ const OTHER_SIMS = [
   { name: "Particle-Mesh N-Body", href: "/studio/gpu-nbody-pm" },
   { name: "3D CFD", href: "/studio/cfd-3d" },
   { name: "3D N-Body", href: "/studio/3d" },
+  { name: "3D Vector Field Lab", href: "/studio/field-3d" },
   { name: "3D FEA Space Frame", href: "/studio/fea-3d" },
   { name: "3D Heat Diffusion", href: "/studio/heat-3d" },
   { name: "FEA Truss", href: "/studio/fea" },
